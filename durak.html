@@ -58,6 +58,7 @@ button:focus-visible,input:focus-visible{outline:3px solid #fff}
 .ov{position:fixed;inset:0;background:#000a;display:flex;align-items:center;justify-content:center;padding:16px}
 .box{background:var(--felt2);border:2px solid var(--gold);border-radius:14px;padding:20px;max-width:400px;width:100%;display:flex;flex-direction:column;gap:12px}
 .box small{opacity:.8}
+#who{font-weight:600}
 .ties{position:fixed;inset:0;z-index:70;pointer-events:none;overflow:hidden}
 .tie{position:absolute;font-size:34px;line-height:1;animation:tiefall var(--d,2s) cubic-bezier(.3,.7,.4,1) both;transform:rotate(var(--r,0deg))}
 @keyframes tiefall{from{transform:translateY(-110vh) rotate(0deg)}to{transform:translateY(0) rotate(var(--r,0deg))}}
@@ -80,6 +81,7 @@ button:focus-visible,input:focus-visible{outline:3px solid #fff}
  <div class="score" id="score"></div>
  <div class="opps" id="opp"></div>
  <div class="mid"><div class="deck" id="deck"></div><div class="pile" id="pile"></div><div id="tbl"></div></div>
+ <div class="msg" id="who"></div>
  <div class="msg" id="msg"></div>
  <div class="ctl" id="ctl"></div>
  <div class="cnt" id="mytag"></div>
@@ -158,20 +160,18 @@ function I(it){
 function run(it){
  const k=it.k,c=Array.isArray(it.c)?G.h[0].find(x=>x.s===it.c[0]&&x.r===it.c[1]):null;
  if(["play","lead","beat","tr","throw","show"].includes(k)&&!canAct())return;
- if(k==="acc"&&G.over)return;
+ if(k==="acc"&&(G.over||G.out[0]))return;
  if(k==="play")return c&&hp(c);
  if(k==="lead")return c&&oot()&&turnOf()!==0&&myLead(c);
  if(k==="beat"){const p=G.t[it.i];return c&&p&&!p.d&&beatWith(p,c)}
  if(k==="tr")return c&&canTr(c)&&transfer(0,c);
  if(k==="show")return c&&canShow(c)&&showTr(0,c);
  if(k==="throw")return c&&throwAct(c);
- if(k==="dump")return c&&dump(c);
  if(k==="take")return take(0);
  if(k==="pass")return pass();
  if(k==="disc")return discard();
  if(k==="rst")return resetLosses();
  if(k==="acc")return accuse(+it.i,!!it.d);
- if(k==="accp")return accusePlayer(+it.i);
 }
 
 /* ---------- меню і кімнати ---------- */
@@ -198,7 +198,7 @@ function menu(){
  <div><b>Гравців (проти ботів)</b><br>${[2,3,4].map(n=>`<label style="display:inline-flex;gap:6px;margin-right:14px"><input type="radio" name="n" value="${n}" ${cfg.n===n?"checked":""}>${n}</label>`).join("")}</div>
  <small>Режим визначається першим ходом: якщо перший захисник переведе — гра перевідна, інакше підкидна.</small>
  <small>Підкидають сусіди відбивного (будь-який ранг зі столу), а далекий гравець — лише ранг першої карти. У першому відбої на столі не більше 5 карт.</small>
- <small>Шулер: у кожного 3 спроби. Незаконний хід — шахрайство, його помічають з імовірністю 35% (боти) або викривають живі гравці: двічі натисніть підозрілу карту на столі, а скид у відбій — двічі натисніть на гравця. Піймана карта повертається шахраю, без штрафних карт. Перевід козирем: у перевідній грі козир того ж рангу, що на столі, можна показати всім і залишити в руці (на стіл нічого не додається), але кожен гравець може так використати кожну карту лише раз. Хід не у свою чергу: якщо відбиєте цю карту, хід залишається, а якщо ні — двічі натисніть на неї.</small>
+ <small>Шулер: у кожного 3 спроби. Незаконний хід — шахрайство, його помічають з імовірністю 35% (боти) або викривають живі гравці: двічі натисніть підозрілу карту на столі. Піймана карта повертається шахраю, без штрафних карт. Перевід козирем: у перевідній грі козир того ж рангу, що на столі, можна показати всім і залишити в руці (на стіл нічого не додається), але кожен гравець може так використати кожну карту лише раз. Хід не у свою чергу: якщо відбиєте цю карту, хід залишається, а якщо ні — двічі натисніть на неї.</small>
  <button onclick="start()">Грати з ботами</button>
  <button class="s" onclick="lobby()">Грати з друзями</button>`;
  $("ov").classList.remove("hide");
@@ -287,7 +287,7 @@ function start(){
 function newGame(n,hn,ls,first){
  const deck=[];S.forEach((_,s)=>R.forEach(r=>deck.push({s,r})));
  deck.sort(()=>Math.random()-.5);
- G={id:Math.random(),n,deck,trump:deck[0],h:[],t:[],out:[],hu:[],nm:[],att:0,ph:"lead",cap:6,ord:[],ti:0,ps:0,mode:"?",first:true,hold:false,go:false,tk:0,bn:0,pile:0,pend:null,lives:[3,3,3,3],ls:Array.from({length:n},(_,i)=>(ls||[])[i]||0),loser:-1,lockSeat:-1,lockT:0,lastR:0,six:false,ts:Array.from({length:n},()=>[]),cf:Array(n).fill(false),pm:Array(n).fill(""),msg:"",over:false,busy:false};
+ G={id:Math.random(),n,deck,trump:deck[0],h:[],t:[],out:[],hu:[],nm:[],att:0,ph:"lead",cap:6,ord:[],ti:0,ps:0,mode:"?",first:true,hold:false,go:false,tk:0,bn:0,pile:0,pend:null,lives:[3,3,3,3],ls:Array.from({length:n},(_,i)=>(ls||[])[i]||0),loser:-1,lockSeat:-1,lockT:0,lastR:0,six:false,played:[],ts:Array.from({length:n},()=>[]),cf:Array(n).fill(false),pm:Array(n).fill(""),msg:"",over:false,busy:false};
  for(let i=0;i<n;i++){G.h.push([]);G.out.push(false);G.hu.push(i<hn.length);G.nm.push(i<hn.length?hn[i]:"Бот "+i)}
  for(let i=0;i<n;i++)deal(i);
  let best=99;
@@ -305,21 +305,20 @@ function mkOrd(){
  for(let i=0;i<G.n;i++){if(p!==d&&!G.out[p])G.ord.push(p);p=(p+1)%G.n}
  G.ti=0;G.ps=0;
 }
-function newBout(){G.bn++;G.ph="lead";G.cap=Math.min(lim(),G.h[dfn()].length);mkOrd()}
+function newBout(){G.played=[];G.bn++;G.ph="lead";G.cap=Math.min(lim(),G.h[dfn()].length);mkOrd()}
 
 function card(c,cls="",attr=""){return `<div class="c ${c.s===1||c.s===2?"r":""} ${cls}" ${attr}><b>${rl(c.r)}</b><i>${S[c.s]}</i></div>`}
-function role(){
+function whoLine(){
  if(G.over)return"";
- if(G.hold){
-  if(G.cf[0])return"Чекаємо на решту гравців…";
-  return G.ph==="add"&&dfn()===0?"Усе бито. Оберіть: «Беру», щоб забрати карти, або «У відбій».":"Перевірте останні карти. Якщо шахрайства немає — «Пас», щоб викрити — двічі натисніть карту або гравця.";
- }
- const p=turnOf();
- if(p)return`${nm(p)} ${G.hu[p]?"ходить":"думає"}…`;
- if(G.ph==="lead")return"Ваш хід: атакуйте.";
- if(G.ph==="defend")return"Відбийте карту"+(G.mode!=="pod"?", переведіть":"")+" або беріть.";
- if(G.ph==="add")return"Підкиньте"+(isNb(0)?"":" (лише ранг першої карти)")+" або «Бито».";
- return"Підкиньте ще або «Пас».";
+ const d=dfn(),a=G.att,t=turnOf();
+ let r;
+ if(G.hold)r=`Перевірка ходу ➜ ${nm(d)}`;
+ else if(G.ph==="lead")r=`Ходить ${nm(a)} ➜ ${nm(d)}`;
+ else if(G.ph==="defend")r=`Відбивається ${nm(d)} ⟵ ${nm(a)}`;
+ else r=`Підкидає ${nm(t)} ➜ ${nm(d)}`;
+ if(G.hold){if(!G.out[0]&&!G.cf[0])r+=" — підтвердьте"}
+ else if(!G.busy&&t===0)r+=" — ваш хід";
+ return r;
 }
 function render(){
  if(sw)return;
@@ -336,15 +335,16 @@ function render(){
  $("tbl").innerHTML=G.t.map((p,i)=>`<div class="pair ${p.d?"":"u"}">${card(p.a,p.d||!defMe||!sel?"":"tg",`data-t="${i}"`)}${p.d?card(p.d,"d",`data-d="${i}"`):""}</div>`).join("");
  $("mytag").textContent=(NET.cl||NET.host?G.nm[0]:"Ви")+" · "+G.h[0].length+" · "+(G.out[0]?"вийшли":tag(0))+(G.ls[0]?" · поразок "+G.ls[0]:"");
  $("me").innerHTML=G.h[0].map((c,i)=>card(c,sel&&c.s===sel.s&&c.r===sel.r?"sel":"",`data-i="${i}"`)).join("");
- $("msg").textContent=G.over?G.msg:[G.msg,G.pm[0],role()].filter(Boolean).join(" ");
+ $("msg").textContent=G.over?"":G.msg||"";
+ $("who").textContent=whoLine();
  let b="";
  if(mine){
   if(G.ph==="defend"){b+=`<button onclick="I({k:'take'})">Беру</button>`;if(sel&&canTr(sel))b+=`<button onclick="I({k:'tr',c:cid(sel)})">Перевести</button>`;if(sel&&canShow(sel))b+=`<button class="s" onclick="I({k:'show',c:cid(sel)})">Показати козир і перевести</button>`}
-  if(G.ph==="add"){b+=`<button onclick="I({k:'pass'})">Бито</button>`;if(G.lives[0]>0)b+=`<button class="s ${armed?"on":""}" onclick="arm()">Скинути карту у відбій${armed?": виберіть карту":""}</button>`}
+  if(G.ph==="add")b+=`<button onclick="I({k:'pass'})">Бито</button>`;
   if(G.ph==="take")b+=`<button onclick="I({k:'pass'})">Пас</button>`;
  }
  if(!G.over&&G.ph==="add"&&dfn()===0)b+=`<button onclick="I({k:'take'})">Беру</button>`;
- if(G.hold&&!G.over)b+=G.cf[0]?`<div class="cnt">Чекаємо на решту гравців…</div>`:G.ph==="add"&&dfn()===0?`<button class="s" onclick="I({k:'disc'})">У відбій</button>`:`<button onclick="I({k:'disc'})">Пас</button>`;
+ if(G.hold&&!G.over&&!G.out[0])b+=G.cf[0]?`<div class="cnt">Чекаємо на решту гравців…</div>`:G.ph==="add"&&dfn()===0?`<button class="s" onclick="I({k:'disc'})">У відбій</button>`:`<button onclick="I({k:'disc'})">Пас</button>`;
  $("ctl").innerHTML=b;
  if(NET.host&&NET.room){const s=enc();if(s!==NET.last){NET.last=s;NET.room.presence({g:s})}}
  if(G.over&&G.six&&!tiesOn){tiesOn=true;spawnTies()}
@@ -380,17 +380,16 @@ function advance(){
 
 function playCard(p,c){
  if(G.hu[p])ratify();
- G.t.forEach(x=>{if(x.bad==="beat"&&x.who!==p)x.bad=null});
- G.h[p]=G.h[p].filter(x=>x!==c);G.t.push({a:c});G.ps=0;G.lastR=c.r;
+ G.h[p]=G.h[p].filter(x=>x!==c);G.t.push({a:c});G.ps=0;G.played.push(c);
  if(G.ph==="lead"||G.ph==="add")G.ph="defend";
- G.msg=`${nm(p)} ${G.t.length>1?vb(p,"підкидає","підкидаєте"):vb(p,"ходить","ходите")} ${rl(c.r)}${S[c.s]}.`;
+ G.msg="";
  after();
 }
 function doBeat(p,pair,c){
  if(G.hu[p])ratify();
- G.t.forEach(x=>{if(x.bad&&x.bad!=="beat"&&x.who!==p)x.bad=null});
+ if(pair.bad==="add"||pair.bad==="lead")pair.bad=null;
  if(G.mode==="?")G.mode="pod";
- G.h[p]=G.h[p].filter(x=>x!==c);pair.d=c;G.lastR=c.r;
+ G.h[p]=G.h[p].filter(x=>x!==c);pair.d=c;G.played.push(c);
  if(G.t.every(x=>x.d)){G.ph="add";G.ti=0;G.ps=0}
 }
 function take(p){
@@ -403,7 +402,7 @@ function transfer(p,c){
  if(G.hu[p])ratify();
  G.t.forEach(x=>{if(x.bad&&x.who!==p)x.bad=null});
  const first=G.mode==="?";G.mode="tr";
- G.h[p]=G.h[p].filter(x=>x!==c);G.t.push({a:c});G.lastR=c.r;
+ G.h[p]=G.h[p].filter(x=>x!==c);G.t.push({a:c});G.played.push(c);
  G.att=p;G.cap=Math.min(lim(),G.h[dfn()].length);mkOrd();
  G.msg=`${nm(p)} ${vb(p,"переводить","переводите")} на ${rl(c.r)}${S[c.s]}.${first?" Гра стає перевідною!":""}`;after();
 }
@@ -419,7 +418,6 @@ function passTurn(){G.ps++;G.ti=(G.ti+1)%G.ord.length;after()}
 function pass(){if(G.busy)return;ratify();G.msg="";passTurn()}
 function discard(){
  if(!G.hold||G.cf[0])return;
- if(G.lockSeat===0&&Date.now()<G.lockT){G.pm[0]="Зачекайте кілька секунд: інші гравці мають встигнути помітити скид карти.";return render()}
  G.cf[0]=true;
  if(humans().every(i=>G.out[i]||G.cf[i])){G.go=true;G.hold=false;G.tk++}
  loop();
@@ -436,17 +434,22 @@ function resetLosses(){
  G.msg=`${nm(0)} ${vb(0,"скинув","скинули")} лічильник поразок.`;
  loop();
 }
-function arm(){armed=!armed;G.pm[0]=armed?"Виберіть карту, яку скинути.":"";render()}
+function calcLast(){
+ let r=0;
+ for(let i=G.played.length-1;i>=0;i--){const c=G.played[i];if(G.t.some(x=>x.a===c||x.d===c)){r=c.r;break}}
+ G.lastR=r;
+}
 function fin(){
+ calcLast();
  const d=dfn();
  G.t.forEach(x=>{G.h[d].push(x.a);x.d&&G.h[d].push(x.d)});
- G.t=[];G.msg=`${nm(d)} ${vb(d,"бере","берете")} карти.`;endBout(false);
+ G.t=[];G.msg="";endBout(false);
 }
 function endBout(beaten){
+ if(G.t.length)calcLast();
  const a=G.att,d=dfn();
  if(beaten)G.pile+=G.t.reduce((n,x)=>n+(x.d?2:1),0);
  G.t=[];
- if(beaten)G.msg=(G.msg?G.msg+" ":"")+"Бито.";
  const o=[];
  for(let i=0;i<G.n;i++){const q=(a+i)%G.n;if(q!==d)o.push(q)}
  o.push(d);
@@ -473,7 +476,7 @@ function bot(){
   const qs=[];for(let i=1;i<G.n;i++)if(i!==p&&isBot(i)&&!G.out[i]&&G.lives[i]>0&&G.h[i].length)qs.push(i);
   if(G.hu[dfn()]&&qs.length&&Math.random()<.12){
    const q=rnd(qs),c=low(G.h[q]),s=snap();
-   return fly(opEl(q),c,()=>run(()=>{G.h[q]=G.h[q].filter(x=>x!==c);G.t.push({a:c,bad:"lead",who:q,prev:s});G.ph="defend";G.ps=0;G.msg=`${nm(q)} ходить ${rl(c.r)}${S[c.s]}.`;after()}),$("tbl"),650)
+   return fly(opEl(q),c,()=>run(()=>{G.h[q]=G.h[q].filter(x=>x!==c);G.t.push({a:c,bad:"lead",who:q,prev:s});G.ph="defend";G.ps=0;G.msg="";after()}),$("tbl"),650)
   }
   const c=low(b);return fly(opEl(p),c,()=>run(()=>playCard(p,c)),$("tbl"),650)}
  if(G.ph==="defend"){
@@ -489,22 +492,16 @@ function bot(){
   }
   if(!plan&&G.lives[p]>0&&Math.random()<.4){
    const pr=G.t.find(x=>!x.d),o=rnd(b);
-   if(pr&&o&&!beats(pr.a,o)){pr.bad="beat";pr.who=p;pr.prev=snap();pr.pm=G.mode;return fly(opEl(p),o,()=>run(()=>{doBeat(p,pr,o);G.msg=`${nm(p)} відбив.`;after()}),document.querySelector(`#tbl [data-t="${G.t.indexOf(pr)}"]`)||$("tbl"),650)}
+   if(pr&&o&&!beats(pr.a,o)){pr.bad="beat";pr.who=p;pr.prev=snap();pr.pm=G.mode;return fly(opEl(p),o,()=>run(()=>{doBeat(p,pr,o);G.msg="";after()}),document.querySelector(`#tbl [data-t="${G.t.indexOf(pr)}"]`)||$("tbl"),650)}
   }
   if(!plan||plan.some(([q,o])=>isT(o)&&o.r>=12&&!isT(q.a)&&G.deck.length>4))return take(p);
   let n=plan.length;
-  plan.forEach(([q,o])=>fly(opEl(p),o,()=>{if(--n===0)run(()=>{plan.forEach(([q,o])=>doBeat(p,q,o));G.msg=`${nm(p)} відбив.`;after()})},document.querySelector(`#tbl [data-t="${G.t.indexOf(q)}"]`)||$("tbl"),650));
-  return;
- }
- if(G.ph==="add"&&G.lives[p]>0&&b.length>1&&Math.random()<.1){
-  const o=rnd(b),s=snap();
-  G.h[p]=b.filter(x=>x!==o);G.pile++;G.pend={who:p,c:o,prev:s,bn:G.bn};G.busy=true;
-  fly(opEl(p),false,()=>{if(G.id===id&&G.tk===tk)passTurn()});
+  plan.forEach(([q,o])=>fly(opEl(p),o,()=>{if(--n===0)run(()=>{plan.forEach(([q,o])=>doBeat(p,q,o));G.msg="";after()})},document.querySelector(`#tbl [data-t="${G.t.indexOf(q)}"]`)||$("tbl"),650));
   return;
  }
  if(G.ph==="add"&&G.lives[p]>0&&G.t.length<G.cap&&Math.random()<.12){
   const o=rnd(b.filter(c=>!canThrow(p,c)));
-  if(o){const s=snap();return fly(opEl(p),o,()=>run(()=>{G.h[p]=G.h[p].filter(x=>x!==o);G.t.push({a:o,bad:"add",who:p,prev:s});G.ph="defend";G.ps=0;G.msg=`${nm(p)} підкидає.`;after()}),$("tbl"),650)}
+  if(o){const s=snap();return fly(opEl(p),o,()=>run(()=>{G.h[p]=G.h[p].filter(x=>x!==o);G.t.push({a:o,bad:"add",who:p,prev:s});G.ph="defend";G.ps=0;G.msg="";after()}),$("tbl"),650)}
  }
  const c=low(b.filter(c=>canThrow(p,c)&&(!isT(c)||!G.deck.length||c.r<=10)));
  if(c)return fly(opEl(p),c,()=>run(()=>playCard(p,c)),$("tbl"),650);
@@ -521,7 +518,7 @@ function myLead(c){
   G.lives[0]--;G.h[0].push(c);sortH(0);G.t=[];restore(s);
   G.msg="Помітили хід не у свою чергу! Карта повернулась.";return loop();
  }
- G.pm[0]="Поки що ніхто не помітив.";after();
+ after();
 }
 function myCheat(kind,pair,c){
  ratify();
@@ -536,7 +533,7 @@ function myCheat(kind,pair,c){
   restore(s);G.msg="Помітили шахрайство! Карта повернулась.";
   return loop();
  }
- G.pm[0]="Поки що ніхто не помітив.";after();
+ after();
 }
 function fly(el,face,cb,to,ms){
  to=to||$("pile");ms=ms||1400;
@@ -559,36 +556,15 @@ function hp(c){
  const id=G.id,tk=G.tk;G.busy=true;
  fly(el,true,()=>{if(G.id===id&&G.tk===tk)playCard(0,c)},$("tbl"),550);
 }
-function dump(c){
- if(!c||G.busy||G.ph!=="add")return;
- ratify();clr();G.busy=true;
- const id=G.id,fl=humans().length>1,s=snap(),el=document.querySelector(`#me [data-i="${G.h[0].indexOf(c)}"]`);
- fly(el,true,()=>{
-  if(G.id!==id)return;
-  if((!fl||G.n>humans().length)&&Math.random()<.35){G.lives[0]--;G.msg="Помітили скид карти! Вона повернулась."}
-  else{G.h[0]=G.h[0].filter(x=>x!==c);G.pile++;G.pm[0]="Карта зникла у відбої. Поки що ніхто не помітив.";if(fl){G.pend={who:0,c,prev:s,bn:G.bn};G.lockSeat=0;G.lockT=Date.now()+5000}}
-  passTurn();
- });
-}
 function throwAct(c){
  if(canThrow(0,c))return hp(c);
  if(G.lives[0]>0&&G.t.length>0&&G.t.length<G.cap)return myCheat("add",null,c);
- G.pm[0]="Цією картою не можна підкидати.";render();
+ render();
 }
 function beatWith(p,c){
  if(beats(p.a,c)){doBeat(0,p,c);G.msg="";return after()}
  if(G.lives[0]>0)return myCheat("beat",p,c);
- G.pm[0]="Ця карта не б’є.";render();
-}
-function accusePlayer(i){
- const d=G.pend;
- if(d&&d.who===i){
-  G.h[i].push(d.c);sortH(i);G.pile--;G.lives[i]--;G.pend=null;G.tk++;G.hold=false;G.go=false;
-  if(d.bn===G.bn)restore(d.prev);
-  G.msg=`Викрито! ${nm(i)} скинув карту у відбій: вона повертається.`;
-  return loop();
- }
- G.pm[0]="Цей гравець нічого не скидав.";render();
+ render();
 }
 function accuse(i,isD){
  const p=G.t[i];if(!p)return;
@@ -600,7 +576,6 @@ function accuse(i,isD){
   G.msg=`Викрито! ${nm(w)} шахрував: карта повернулась.`;
   return loop();
  }
- G.pm[0]="Шахрайства тут немає.";
  render();
 }
 
@@ -613,7 +588,7 @@ function handAct(c){
   if(un.length===1&&!canTr(c)&&!canShow(c))return I({k:"beat",i:un[0],c:cd});
   sel=sel&&sel.s===c.s&&sel.r===c.r?null:c;return render();
  }
- I({k:armed&&G.ph==="add"?"dump":"throw",c:cd});
+ I({k:"throw",c:cd});
 }
 $("me").onclick=e=>{
  if(!G||justDragged)return;
@@ -624,21 +599,13 @@ $("me").onclick=e=>{
 $("tbl").onclick=e=>{
  if(!G)return;
  const el=e.target.closest("[data-t],[data-d]");
- if(!el||G.over)return;
+ if(!el||G.over||G.out[0])return;
  const isD=el.dataset.d!==undefined,i=+(isD?el.dataset.d:el.dataset.t),p=G.t[i];
  if(!p)return;
  if(!isD&&!p.d&&sel&&G.ph==="defend"&&canAct())return I({k:"beat",i,c:cid(sel)});
  const k=(isD?"d":"a")+i,now=Date.now();
  if(last.k===k&&now-last.t<1200){last={};return I({k:"acc",i,d:isD?1:0})}
- last={k,t:now};G.pm[0]="Натисніть ще раз, щоб викрити шахрайство.";render();
-};
-$("opp").onclick=e=>{
- if(!G)return;
- const el=e.target.closest("[data-p]");
- if(!el||G.over)return;
- const k="p"+el.dataset.p,now=Date.now();
- if(last.k===k&&now-last.t<1200){last={};return I({k:"accp",i:+el.dataset.p})}
- last={k,t:now};G.pm[0]="Натисніть ще раз, щоб звинуватити гравця у скиданні карти.";render();
+ last={k,t:now};
 };
 function dropOn(c,t){
  if(!t||!canAct())return;
@@ -650,7 +617,7 @@ function dropOn(c,t){
   if(!zone)return;
   if(canTr(c))return I({k:"tr",c:cd});
   if(un.length===1)return I({k:"beat",i:un[0],c:cd});
-  G.pm[0]="Киньте карту на ту, яку б’єте.";return render();
+  return render();
  }
  if(zone){skipFly=true;handAct(c);skipFly=false}
 }
