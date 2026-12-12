@@ -93,21 +93,46 @@ button:focus-visible,input:focus-visible{outline:3px solid #fff}
 .pile{width:calc(var(--cw)*1.19);margin-top:28px;text-align:center}
 .pile .c{margin:0 auto}
 .pile .e{width:var(--cw);height:var(--ch);border:2px dashed #ffffff55;border-radius:8px;margin:0 auto}
+
+/* ===== v4: стіл на весь екран ===== */
+.wrap{max-width:none;padding:4px 8px;gap:4px}
+.top{padding:0 6px;gap:10px}
+.score{margin:0 auto;justify-content:center}
+.table{position:relative;flex:1;min-height:0;margin:10px 10px 12px;padding:14px 18px 8px;display:grid;grid-template-columns:auto 1fr auto;grid-template-rows:auto 1fr auto auto;gap:6px 12px;border-radius:30px;
+ background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%27160%27%20height%3D%27160%27%3E%3Cfilter%20id%3D%27n%27%3E%3CfeTurbulence%20type%3D%27fractalNoise%27%20baseFrequency%3D%27.85%27%20numOctaves%3D%272%27%20stitchTiles%3D%27stitch%27%2F%3E%3CfeColorMatrix%20values%3D%270%200%200%200%200%200%200%200%200%200%200%200%200%200%200%200%200%200%20.1%200%27%2F%3E%3C%2Ffilter%3E%3Crect%20width%3D%27100%25%27%20height%3D%27100%25%27%20filter%3D%27url%28%23n%29%27%2F%3E%3C%2Fsvg%3E"),radial-gradient(ellipse at 50% 40%,#2d7a5d 0%,var(--felt) 48%,var(--felt2) 100%);
+ box-shadow:0 0 0 6px #9a6a3a,0 0 0 9px #5a3a1c,0 0 0 11px #1b1008,0 14px 30px #000b,inset 0 0 80px #000b,inset 0 0 0 2px #0005}
+.table::after{content:"";position:absolute;inset:9px;border:1.5px dashed #e8c45a40;border-radius:23px;pointer-events:none}
+.table[data-n="2"] .mid,.table[data-n="3"] .mid{grid-column:1/-1}
+.mid{grid-column:2;grid-row:2;justify-content:flex-start;gap:18px;padding:0 6px}
+#tbl{justify-content:center;align-content:center}
+.bottom{grid-column:1/-1;grid-row:3;display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:space-between}
+.bottom .info{flex:1;min-width:150px}
+.bottom .ctl{min-height:32px;justify-content:flex-end}
+#me{grid-column:1/-1;grid-row:4;padding-bottom:2px}
+.seat::before{display:none}
+.myseat{width:max-content}
+.wm{position:absolute;right:26px;bottom:4px;font-size:10px;opacity:.35;z-index:0}
+button.dk{background:#2a2420;color:#b3a590;border:1px solid #ffffff22;margin-left:70px}
+button.dk:hover{background:#3a322c}
+button.dk:first-child{margin-left:0}
+@media (max-height:600px){.seat .fan{display:none}}
+@media (max-width:640px){.top{flex-wrap:wrap;gap:4px}.table{margin:6px 4px 8px;padding:10px 8px 6px;border-radius:22px;gap:4px 6px;grid-template-columns:auto 1fr auto}.table::after{border-radius:16px;inset:6px}.seat{padding:3px 6px}.seat .fan{display:none}button.dk{margin-left:36px}}
 </style>
 </head>
 <body>
 <div class="wrap">
- <div class="top"><div class="brand"><img class="logo" alt="Логотип Кіноклубу Нендза" src="data:image/jpeg;base64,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"><h1>Дурак</h1></div><div class="cnt" id="mode"></div><button class="s" onclick="menu()">Нова гра</button></div>
- <div class="score" id="score"></div>
- <div class="table">
+ <div class="top"><div class="brand"><img class="logo" alt="Логотип Кіноклубу Нендза" src="data:image/jpeg;base64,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"><h1>Дурак</h1></div><div class="cnt" id="mode"></div><div class="score" id="score"></div><button class="s" onclick="menu()">Нова гра</button></div>
+ <div class="table" id="table">
   <div class="opps" id="opp"></div>
   <div class="mid"><div class="deck" id="deck"></div><div class="pile" id="pile"></div><div id="tbl"></div></div>
-  <div class="seat bottom myseat" id="mytag"></div>
+  <div class="bottom">
+   <div class="seat myseat" id="mytag"></div>
+   <div class="info"><div class="msg" id="who"></div><div class="msg" id="msg"></div></div>
+   <div class="ctl" id="ctl"></div>
+  </div>
+  <div class="row" id="me"></div>
+  <div class="wm">Кіноклуб Нендза</div>
  </div>
- <div class="info"><div class="msg" id="who"></div><div class="msg" id="msg"></div></div>
- <div class="ctl" id="ctl"></div>
- <div class="row" id="me"></div>
- <div class="wm">Кіноклуб Нендза</div>
 </div>
 <div class="ties" id="ties"></div>
 <div class="ov" id="ov"><div class="box" id="box"></div></div>
@@ -138,8 +163,7 @@ const rolec=i=>G.over?"":i===G.att?" att":i===dfn()?" def":"";
 const plate=i=>`<span class="av">${esc(String(nm(i)||"?").slice(0,1).toUpperCase())}</span><b>${esc(nm(i))}</b><div class="cnt">${G.h[i].length} карт · ${tag(i)}${G.ls[i]?" · поразок "+G.ls[i]:""}</div>`;
 const tag=i=>G.out[i]?"вийшов":i===G.att?"атакує":i===dfn()?"відбивається":isNb(i)?"сусід":"далекий";
 const ratify=()=>{G.pend=null;G.pm[0]=""};
-const oot=()=>G.ph==="lead"&&G.att!==0&&dfn()!==0&&!G.hold&&G.lives[0]>0&&G.t.length===0;
-const canAct=()=>!G.over&&((!G.busy&&turnOf()===0)||oot());
+const canAct=()=>!G.over&&!G.busy&&turnOf()===0;
 const opEl=p=>document.querySelector(`.opp[data-p="${p}"]`);
 
 /* ---------- мережа: перестановка місць, знімок стану ---------- */
@@ -183,10 +207,9 @@ function I(it){
 }
 function run(it){
  const k=it.k,c=Array.isArray(it.c)?G.h[0].find(x=>x.s===it.c[0]&&x.r===it.c[1]):null;
- if(["play","lead","beat","tr","throw","show"].includes(k)&&!canAct())return;
+ if(["play","beat","tr","throw","show"].includes(k)&&!canAct())return;
  if(k==="acc"&&(G.over||G.out[0]))return;
  if(k==="play")return c&&hp(c);
- if(k==="lead")return c&&oot()&&turnOf()!==0&&myLead(c);
  if(k==="beat"){const p=G.t[it.i];return c&&p&&!p.d&&beatWith(p,c)}
  if(k==="tr")return c&&canTr(c)&&transfer(0,c);
  if(k==="show")return c&&canShow(c)&&showTr(0,c);
@@ -222,7 +245,7 @@ function menu(){
  <div><b>Гравців (проти ботів)</b><br>${[2,3,4].map(n=>`<label style="display:inline-flex;gap:6px;margin-right:14px"><input type="radio" name="n" value="${n}" ${cfg.n===n?"checked":""}>${n}</label>`).join("")}</div>
  <small>Режим визначається першим ходом: якщо перший захисник переведе — гра перевідна, інакше підкидна.</small>
  <small>Підкидають сусіди відбивного (будь-який ранг зі столу), а далекий гравець — лише ранг першої карти. У першому відбої на столі не більше 5 карт.</small>
- <small>Шулер: у кожного 3 спроби. Незаконний хід — шахрайство, його помічають з імовірністю 35% (боти) або викривають живі гравці: двічі натисніть підозрілу карту на столі. Піймана карта повертається шахраю, без штрафних карт. Перевід козирем: у перевідній грі козир того ж рангу, що на столі, можна показати всім і залишити в руці (на стіл нічого не додається), але кожен гравець може так використати кожну карту лише раз. Хід не у свою чергу: якщо відбиєте цю карту, хід залишається, а якщо ні — двічі натисніть на неї.</small>
+ <small>Шулер: у кожного 3 спроби. Незаконний хід — шахрайство, його помічають з імовірністю 35% (боти) або викривають живі гравці: двічі натисніть підозрілу карту на столі. Піймана карта повертається шахраю, без штрафних карт. Підкинуту не за правилами карту вже не викрити, коли відбивний побив її або карту, кинуту після неї. Неправильне відбиття вже не викрити, коли хтось підкинув нову карту. Перевід козирем: у перевідній грі козир того ж рангу, що на столі, можна показати всім і залишити в руці (на стіл нічого не додається), але кожен гравець може так використати кожну карту лише раз.</small>
  <button onclick="start()">Грати з ботами</button>
  <button class="s" onclick="lobby()">Грати з друзями</button>`;
  $("ov").classList.remove("hide");
@@ -236,27 +259,11 @@ function lobby(){
  <div id="lerr"></div>
  <button onclick="joinRoom()">Увійти</button><button class="s" onclick="menu()">Назад</button>`;
 }
-const localRoom={async join(name){
- const id=Math.random().toString(36).slice(2,10);
- let peers=[],hs=[];
- const es=new EventSource(`/events?room=${name}&id=${id}`);
- const r={name,
-  presence(patch){return fetch("/presence",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({room:name,id,patch})}).then(()=>{}).catch(()=>{})},
-  peers:()=>peers,
-  onPeers(h){hs.push(h);return()=>{hs=hs.filter(x=>x!==h)}},
-  leave(){es.close();return Promise.resolve()}};
- es.onmessage=e=>{
-  peers=JSON.parse(e.data).map(p=>({peer:p.id,presence:p.presence||{},isMe:p.id===id,sameTab:p.id===id,kind:"viewer",guest:false,by:null}));
-  hs.forEach(h=>h({peers,joined:[],left:[],updated:[]}));
- };
- await new Promise(res=>{es.onopen=res;setTimeout(res,3000)});
- return r;
-}};
 async function joinRoom(){
  const nick=($("nick").value.trim()||"Гравець").slice(0,12),code=($("code").value.toLowerCase().replace(/[^a-z0-9]/g,"")||rc());
  const err=m=>{$("lerr").textContent=m};
  let room=null;
- try{room=typeof claude!=="undefined"?await claude.use("room"):localRoom}catch(e){}
+ try{room=await claude.use("room")}catch(e){}
  if(!room)return err("Кімнати недоступні в цьому вікні. Відкрийте гру за запрошенням (увійшовши в акаунт).");
  let r;
  try{r=await room.join("durak-"+code)}catch(e){return err("Не вдалося увійти в кімнату. Спробуйте ще раз.")}
@@ -311,7 +318,7 @@ function start(){
 function newGame(n,hn,ls,first){
  const deck=[];S.forEach((_,s)=>R.forEach(r=>deck.push({s,r})));
  deck.sort(()=>Math.random()-.5);
- G={id:Math.random(),n,deck,trump:deck[0],h:[],t:[],out:[],hu:[],nm:[],att:0,ph:"lead",cap:6,ord:[],ti:0,ps:0,mode:"?",first:true,hold:false,go:false,tk:0,bn:0,pile:0,pend:null,lives:[3,3,3,3],ls:Array.from({length:n},(_,i)=>(ls||[])[i]||0),loser:-1,lockSeat:-1,lockT:0,lastR:0,six:false,played:[],ts:Array.from({length:n},()=>[]),cf:Array(n).fill(false),pm:Array(n).fill(""),msg:"",over:false,busy:false};
+ G={id:Math.random(),n,deck,trump:deck[0],h:[],t:[],out:[],hu:[],nm:[],att:0,ph:"lead",cap:6,ord:[],ti:0,ps:0,mode:"?",first:true,hold:false,go:false,tk:0,bn:0,pile:0,pend:null,lives:[3,3,3,3],ls:Array.from({length:n},(_,i)=>(ls||[])[i]||0),loser:-1,lockSeat:-1,lockT:0,lastR:0,six:false,played:[],sq:0,ts:Array.from({length:n},()=>[]),cf:Array(n).fill(false),pm:Array(n).fill(""),msg:"",over:false,busy:false};
  for(let i=0;i<n;i++){G.h.push([]);G.out.push(false);G.hu.push(i<hn.length);G.nm.push(i<hn.length?hn[i]:"Бот "+i)}
  for(let i=0;i<n;i++)deal(i);
  let best=99;
@@ -373,7 +380,7 @@ function whoLine(){
  return r;
 }
 function fit(){
- let cw=Math.floor(Math.min((innerHeight-340)/3,(innerWidth-24)/6,52));
+ let cw=Math.floor(Math.min((innerHeight-250)/3.1,(innerWidth-24)/6,60));
  cw=Math.max(30,cw);
  document.documentElement.style.setProperty("--cw",cw+"px");
  const me=$("me"),n=G?G.h[0].length:0,W=me.clientWidth;
@@ -385,6 +392,7 @@ addEventListener("resize",()=>{if(G)fit()});
 function render(){
  if(sw)return;
  const t=turnOf(),mine=!G.over&&!G.busy&&t===0;
+ $("table").dataset.n=G.n;
  $("mode").textContent=G.mode==="?"?"Режим визначить перший хід":G.mode==="tr"?"Перевідний":"Підкидний";
  const rb=`<button class="s" onclick="rst()">${rstArm?"Точно скинути?":"Скинути поразки"}</button>`;
  $("score").innerHTML=`<span>Поразки за сесію:</span>`+G.nm.map((n,i)=>G.hu[i]?`<span>${esc(n)}: <b>${G.ls[i]}</b></span>`:"").join("")+rb;
@@ -395,19 +403,19 @@ function render(){
  $("pile").innerHTML=`<div class="${G.pile?"c back":"e"}"></div><div class="cnt">Відбій${G.pile?" · "+G.pile:""}</div>`;
  const defMe=mine&&G.ph==="defend";
  $("tbl").innerHTML=G.t.map((p,i)=>`<div class="pair ${p.d?"":"u"}">${card(p.a,p.d||!defMe||!sel?"":"tg",`data-t="${i}"`)}${p.d?card(p.d,"d",`data-d="${i}"`):""}</div>`).join("");
- $("mytag").className="seat bottom myseat"+(!G.over&&t===0?" act":"")+rolec(0);
+ $("mytag").className="seat myseat"+(!G.over&&t===0?" act":"")+rolec(0);
  $("mytag").innerHTML=plate(0);
  $("me").innerHTML=G.h[0].map((c,i)=>card(c,sel&&c.s===sel.s&&c.r===sel.r?"sel":"",`data-i="${i}"`)).join("");
  $("msg").textContent=G.over?"":G.msg||"";
  $("who").textContent=whoLine();
  let b="";
  if(mine){
-  if(G.ph==="defend"){b+=`<button onclick="I({k:'take'})">Беру</button>`;if(sel&&canTr(sel))b+=`<button onclick="I({k:'tr',c:cid(sel)})">Перевести</button>`;if(sel&&canShow(sel))b+=`<button class="s" onclick="I({k:'show',c:cid(sel)})">Показати козир і перевести</button>`}
+  if(G.ph==="defend"){if(sel&&canTr(sel))b+=`<button onclick="I({k:'tr',c:cid(sel)})">Перевести</button>`;if(sel&&canShow(sel))b+=`<button class="s" onclick="I({k:'show',c:cid(sel)})">Показати козир і перевести</button>`;b+=`<button class="dk" onclick="I({k:'take'})">Беру</button>`}
   if(G.ph==="add")b+=`<button onclick="I({k:'pass'})">Бито</button>`;
   if(G.ph==="take")b+=`<button onclick="I({k:'pass'})">Пас</button>`;
  }
- if(!G.over&&G.ph==="add"&&dfn()===0)b+=`<button onclick="I({k:'take'})">Беру</button>`;
- if(G.hold&&!G.over&&!G.out[0])b+=G.cf[0]?`<div class="cnt">Чекаємо на решту гравців…</div>`:G.ph==="add"&&dfn()===0?`<button class="s" onclick="I({k:'disc'})">У відбій</button>`:`<button onclick="I({k:'disc'})">Пас</button>`;
+ if(G.hold&&!G.over&&!G.out[0])b+=G.cf[0]?`<div class="cnt">Чекаємо на решту гравців…</div>`:`<button onclick="I({k:'disc'})">${G.ph==="add"&&dfn()===0?"У відбій":"Пас"}</button>`;
+ if(!G.over&&G.ph==="add"&&dfn()===0)b+=`<button class="dk" onclick="I({k:'take'})">Беру</button>`;
  $("ctl").innerHTML=b;
  fit();
  if(NET.host&&NET.room){const s=enc();if(s!==NET.last){NET.last=s;NET.room.presence({g:s})}}
@@ -444,14 +452,15 @@ function advance(){
 
 function playCard(p,c){
  if(G.hu[p])ratify();
- G.h[p]=G.h[p].filter(x=>x!==c);G.t.push({a:c});G.ps=0;G.played.push(c);
+ G.t.forEach(x=>{if(x.bad==="beat")x.bad=null});
+ G.h[p]=G.h[p].filter(x=>x!==c);G.t.push({a:c,n:++G.sq});G.ps=0;G.played.push(c);
  if(G.ph==="lead"||G.ph==="add")G.ph="defend";
  G.msg="";
  after();
 }
 function doBeat(p,pair,c){
  if(G.hu[p])ratify();
- if(pair.bad==="add"||pair.bad==="lead")pair.bad=null;
+ G.t.forEach(x=>{if((x.bad==="add"||x.bad==="lead")&&(x.n||0)<=(pair.n||0))x.bad=null});
  if(G.mode==="?")G.mode="pod";
  G.h[p]=G.h[p].filter(x=>x!==c);pair.d=c;G.played.push(c);
  if(G.t.every(x=>x.d)){G.ph="add";G.ti=0;G.ps=0}
@@ -466,7 +475,7 @@ function transfer(p,c){
  if(G.hu[p])ratify();
  G.t.forEach(x=>{if(x.bad&&x.who!==p)x.bad=null});
  const first=G.mode==="?";G.mode="tr";
- G.h[p]=G.h[p].filter(x=>x!==c);G.t.push({a:c});G.played.push(c);
+ G.h[p]=G.h[p].filter(x=>x!==c);G.t.push({a:c,n:++G.sq});G.played.push(c);
  G.att=p;G.cap=Math.min(lim(),G.h[dfn()].length);mkOrd();
  G.msg=`${nm(p)} ${vb(p,"переводить","переводите")} на ${rl(c.r)}${S[c.s]}.${first?" Гра стає перевідною!":""}`;after();
 }
@@ -537,11 +546,6 @@ function bot(){
  G.pend=null;
  const b=G.h[p],low=a=>[...a].sort((x,y)=>val(x)-val(y))[0],rnd=a=>a[Math.floor(Math.random()*a.length)],id=G.id,tk=G.tk,run=f=>{if(G&&G.id===id&&G.tk===tk)f()};
  if(G.ph==="lead"){
-  const qs=[];for(let i=1;i<G.n;i++)if(i!==p&&isBot(i)&&!G.out[i]&&G.lives[i]>0&&G.h[i].length)qs.push(i);
-  if(G.hu[dfn()]&&qs.length&&Math.random()<.12){
-   const q=rnd(qs),c=low(G.h[q]),s=snap();
-   return fly(opEl(q),c,()=>run(()=>{G.h[q]=G.h[q].filter(x=>x!==c);G.t.push({a:c,bad:"lead",who:q,prev:s});G.ph="defend";G.ps=0;G.msg="";after()}),$("tbl"),650)
-  }
   const c=low(b);return fly(opEl(p),c,()=>run(()=>playCard(p,c)),$("tbl"),650)}
  if(G.ph==="defend"){
   const shw=low(b.filter(c=>canShow(c,p)));
@@ -565,7 +569,7 @@ function bot(){
  }
  if(G.ph==="add"&&G.lives[p]>0&&G.t.length<G.cap&&Math.random()<.12){
   const o=rnd(b.filter(c=>!canThrow(p,c)));
-  if(o){const s=snap();return fly(opEl(p),o,()=>run(()=>{G.h[p]=G.h[p].filter(x=>x!==o);G.t.push({a:o,bad:"add",who:p,prev:s});G.ph="defend";G.ps=0;G.msg="";after()}),$("tbl"),650)}
+  if(o){const s=snap();return fly(opEl(p),o,()=>run(()=>{G.t.forEach(x=>{if(x.bad==="beat")x.bad=null});G.h[p]=G.h[p].filter(x=>x!==o);G.t.push({a:o,n:++G.sq,bad:"add",who:p,prev:s});G.ph="defend";G.ps=0;G.msg="";after()}),$("tbl"),650)}
  }
  const c=low(b.filter(c=>canThrow(p,c)&&(!isT(c)||!G.deck.length||c.r<=10)));
  if(c)return fly(opEl(p),c,()=>run(()=>playCard(p,c)),$("tbl"),650);
@@ -573,22 +577,11 @@ function bot(){
 }
 
 /* ---------- шахрайство живих гравців ---------- */
-function myLead(c){
- ratify();G.tk++;clr();
- const s=snap(),fl=humans().length>1,x={a:c};
- G.h[0]=G.h[0].filter(y=>y!==c);G.t.push(x);G.ph="defend";G.ps=0;
- if(fl){x.bad="lead";x.who=0;x.prev=s}
- if((!fl||G.n>humans().length)&&Math.random()<.35){
-  G.lives[0]--;G.h[0].push(c);sortH(0);G.t=[];restore(s);
-  G.msg="Помітили хід не у свою чергу! Карта повернулась.";return loop();
- }
- after();
-}
 function myCheat(kind,pair,c){
  ratify();
  const s=snap(),pm=G.mode,fl=humans().length>1;
  if(kind==="beat")doBeat(0,pair,c);
- else{G.h[0]=G.h[0].filter(x=>x!==c);G.t.push({a:c});G.ps=0;if(G.ph==="add")G.ph="defend"}
+ else{G.t.forEach(x=>{if(x.bad==="beat")x.bad=null});G.h[0]=G.h[0].filter(x=>x!==c);G.t.push({a:c,n:++G.sq});G.ps=0;if(G.ph==="add")G.ph="defend"}
  clr();
  if(fl){const t=kind==="beat"?pair:G.t[G.t.length-1];t.bad=kind==="beat"?"beat":"add";t.who=0;t.prev=s;t.pm=pm}
  if((!fl||G.n>humans().length)&&Math.random()<.35){
@@ -646,7 +639,7 @@ function accuse(i,isD){
 /* ---------- ввід гравця ---------- */
 function handAct(c){
  const cd=cid(c);
- if(G.ph==="lead")return I({k:oot()&&turnOf()!==0?"lead":"play",c:cd});
+ if(G.ph==="lead")return I({k:"play",c:cd});
  if(G.ph==="defend"){
   const un=G.t.map((x,i)=>x.d?-1:i).filter(i=>i>=0);
   if(un.length===1&&!canTr(c)&&!canShow(c))return I({k:"beat",i:un[0],c:cd});
