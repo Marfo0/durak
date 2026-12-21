@@ -157,6 +157,11 @@ body{background:
 .noxm #snow{display:none}.noxm .lights i{animation:none;opacity:1}
 @media (prefers-reduced-motion:reduce){#snow{display:none}.lights i{animation:none;opacity:1}}
 @media (max-width:640px){.holly{width:40px;height:40px}.lt,.lb{left:30px;right:30px}.ll,.lr{top:30px;bottom:30px}}
+
+/* ===== v7: відкриті козирі, вибір режиму ===== */
+.rv{display:flex;justify-content:center;margin:3px 0 2px}
+.c.mini.up{width:34px;height:49px;margin-left:3px;border-radius:5px;box-shadow:0 0 8px #e8c45a}
+#me .c.shown{box-shadow:0 0 0 2px #e8c45a,0 2px 5px #0006}
 </style>
 </head>
 <body>
@@ -180,14 +185,14 @@ body{background:
 <div class="ov" id="ov"><div class="box" id="box"></div></div>
 <script>
 const S=["♠","♥","♦","♣"],R=[6,7,8,9,10,11,12,13,14],L={11:"В",12:"Д",13:"К",14:"Т"};
-let tiesOn=false,rstArm=false,G,sel=null,armed=false,last={},cfg={n:3},sw=false,skipFly=false,drag=null,justDragged=false,NET={};
+let nextAu=0,nextDz=36,overSeen=false,tiesOn=false,rstArm=false,G,sel=null,armed=false,last={},cfg={n:3},sw=false,skipFly=false,drag=null,justDragged=false,NET={};
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const rl=r=>L[r]||r,nm=p=>G.nm[p],vb=(p,a,b)=>G.nm[p]==="Ви"?b:a;
 const isBot=p=>p>0&&!G.hu[p],humans=()=>G.hu.map((h,i)=>h?i:-1).filter(i=>i>=0);
 const cid=c=>[c.s,c.r],clr=()=>{if(!sw){sel=null;armed=false}};
-const isT=c=>c.s===G.trump.s,val=c=>c.r+(isT(c)?20:0);
-const beats=(a,d)=>d.s===a.s?d.r>a.r:isT(d);
+const isT=c=>c.s===G.trump.s,st=c=>G.aus?16-c.r:c.r,val=c=>st(c)+(isT(c)?20:0);
+const beats=(a,d)=>d.s===a.s?st(d)>st(a):isT(d);
 const nx=p=>{let q=p;do{q=(q+1)%G.n}while(G.out[q]&&q!==p);return q};
 const pv=p=>{let q=p;do{q=(q+G.n-1)%G.n}while(G.out[q]&&q!==p);return q};
 const dfn=()=>nx(G.att);
@@ -292,10 +297,11 @@ function rot(k){
  if(G.pend)G.pend.who=f(G.pend.who);
  if(G.loser>=0)G.loser=f(G.loser);
  if(G.lockSeat>=0)G.lockSeat=f(G.lockSeat);
+ if(G.starter>=0)G.starter=f(G.starter);
 }
-const ci=c=>c.s*9+c.r-6,dc=i=>({s:Math.floor(i/9),r:i%9+6});
+const ci=c=>c.s*13+c.r-2,dc=i=>({s:Math.floor(i/13),r:i%13+2});
 function enc(){
- return JSON.stringify({n:G.n,tr:ci(G.trump),dk:G.deck.length,pl:G.pile,m:G.mode,f:G.first?1:0,a:G.att,p:G.ph,ti:G.ti,ps:G.ps,cp:G.cap,ho:G.hold?1:0,ov:G.over?1:0,ord:G.ord,o:G.out.map(x=>x?1:0),h:G.h.map(h=>h.map(ci)),t:G.t.map(x=>[ci(x.a),x.d?ci(x.d):-1]),nm:G.nm,hu:G.hu.map(x=>x?1:0),cf:G.cf.map(x=>x?1:0),ms:G.msg,pm:G.pm,ls:G.ls,ts:G.ts,sx:G.six?1:0,pk:NET.pl});
+ return JSON.stringify({dz:G.dsz,au:G.aus?1:0,sr:G.starter,n:G.n,tr:ci(G.trump),dk:G.deck.length,pl:G.pile,m:G.mode,f:G.first?1:0,a:G.att,p:G.ph,ti:G.ti,ps:G.ps,cp:G.cap,ho:G.hold?1:0,ov:G.over?1:0,ord:G.ord,o:G.out.map(x=>x?1:0),h:G.h.map(h=>h.map(ci)),t:G.t.map(x=>[ci(x.a),x.d?ci(x.d):-1]),nm:G.nm,hu:G.hu.map(x=>x?1:0),cf:G.cf.map(x=>x?1:0),ms:G.msg,pm:G.pm,ls:G.ls,ts:G.ts,sx:G.six?1:0,pk:NET.pl});
 }
 function onSnap(str){
  let o;try{o=JSON.parse(str)}catch(e){return}
@@ -303,7 +309,7 @@ function onSnap(str){
  if(seat<0)return;
  const tr=dc(o.tr);
  NET.on=true;NET.cl=true;
- G={id:"c",n:o.n,trump:tr,deck:Array.from({length:o.dk},(_,i)=>i?{s:0,r:6}:tr),pile:o.pl,mode:o.m,first:!!o.f,att:o.a,ph:o.p,ti:o.ti,ps:o.ps,cap:o.cp,hold:!!o.ho,over:!!o.ov,ord:o.ord,out:o.o.map(x=>!!x),h:o.h.map(h=>h.map(dc)),t:o.t.map(x=>({a:dc(x[0]),d:x[1]<0?null:dc(x[1])})),nm:o.nm,hu:o.hu.map(x=>!!x),cf:o.cf.map(x=>!!x),msg:o.ms,pm:o.pm,ls:o.ls||[],ts:o.ts||[],six:!!o.sx,lives:[3,3,3,3],tk:0,bn:0,go:false,pend:null,busy:false};
+ G={id:"c",dsz:o.dz||36,aus:!!o.au,starter:o.sr==null?-1:o.sr,n:o.n,trump:tr,deck:Array.from({length:o.dk},(_,i)=>i?{s:0,r:7}:tr),pile:o.pl,mode:o.m,first:!!o.f,att:o.a,ph:o.p,ti:o.ti,ps:o.ps,cap:o.cp,hold:!!o.ho,over:!!o.ov,ord:o.ord,out:o.o.map(x=>!!x),h:o.h.map(h=>h.map(dc)),t:o.t.map(x=>({a:dc(x[0]),d:x[1]<0?null:dc(x[1])})),nm:o.nm,hu:o.hu.map(x=>!!x),cf:o.cf.map(x=>!!x),msg:o.ms,pm:o.pm,ls:o.ls||[],ts:o.ts||[],six:!!o.sx,lives:[3,3,3,3],tk:0,bn:0,go:false,pend:null,busy:false};
  rot(seat);
  G.busy=!G.over&&turnOf()!==0;
  sel=sel&&G.h[0].find(x=>x.s===sel.s&&x.r===sel.r)||null;
@@ -314,6 +320,7 @@ function asSeat(s,fn){
  sw=true;skipFly=true;rot(s);
  G.busy=!G.over&&turnOf()!==0;
  try{fn()}finally{rot(G.n-s);sw=false;skipFly=false}
+ if(G.nextReq){const r=G.nextReq;G.nextReq=null;return rematch(r[0],r[1])}
  loop();
 }
 function I(it){
@@ -332,6 +339,7 @@ function run(it){
  if(k==="take")return take(0);
  if(k==="pass")return pass();
  if(k==="disc")return discard();
+ if(k==="next")return nextGame(+it.au,+it.dz);
  if(k==="rst")return resetLosses();
  if(k==="acc")return accuse(+it.i,!!it.d);
 }
@@ -357,10 +365,13 @@ function menu(){
  tiesOn=false;if($("ties"))$("ties").innerHTML="";
  leaveRoom();
  $("box").innerHTML=`<h1>Дурак</h1>
+ <div><b>Колода</b><br>${[36,52].map(d=>`<label style="display:inline-flex;gap:6px;margin-right:14px"><input type="radio" name="dz" value="${d}" ${(cfg.dz||36)===d?"checked":""}>${d===52?"52 карти":"36 карт"}</label>`).join("")}</div>
+ <div><b>Режим</b><br>${[0,1].map(d=>`<label style="display:inline-flex;gap:6px;margin-right:14px"><input type="radio" name="au" value="${d}" ${(cfg.au||0)===d?"checked":""}>${d?"Австралійський козир":"Звичайний"}</label>`).join("")}</div>
  <div><b>Гравців (проти ботів)</b><br>${[2,3,4].map(n=>`<label style="display:inline-flex;gap:6px;margin-right:14px"><input type="radio" name="n" value="${n}" ${cfg.n===n?"checked":""}>${n}</label>`).join("")}</div>
  <small>Режим визначається першим ходом: якщо перший захисник переведе — гра перевідна, інакше підкидна.</small>
  <small>Підкидають сусіди відбивного (будь-який ранг зі столу), а далекий гравець — лише ранг першої карти. У першому відбої на столі не більше 5 карт.</small>
  <small>Шулер: у кожного 3 спроби. Незаконний хід — шахрайство, його помічають з імовірністю 35% (боти) або викривають живі гравці: двічі натисніть підозрілу карту на столі. Піймана карта повертається шахраю, без штрафних карт. Підкинуту не за правилами карту вже не викрити, коли відбивний побив її або карту, кинуту після неї. Неправильне відбиття вже не викрити, коли хтось підкинув нову карту. Перевід козирем: у перевідній грі козир того ж рангу, що на столі, можна показати всім і залишити в руці (на стіл нічого не додається), але кожен гравець може так використати кожну карту лише раз.</small>
+ <small>Австралійський козир: старшинство карт навпаки. Найсильніша найменша карта (6, а в колоді з 52 карт двійка), а туз найслабший.</small>
  <button onclick="start()">Грати з ботами</button>
  <button class="s" onclick="lobby()">Грати з друзями</button>`;
  $("ov").classList.remove("hide");
@@ -374,31 +385,15 @@ function lobby(){
  <div id="lerr"></div>
  <button onclick="joinRoom()">Увійти</button><button class="s" onclick="menu()">Назад</button>`;
 }
-const localRoom={async join(name){
- const id=Math.random().toString(36).slice(2,10);
- let peers=[],hs=[];
- const es=new EventSource(`/events?room=${name}&id=${id}`);
- const r={name,
-  presence(patch){return fetch("/presence",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({room:name,id,patch})}).then(()=>{}).catch(()=>{})},
-  peers:()=>peers,
-  onPeers(h){hs.push(h);return()=>{hs=hs.filter(x=>x!==h)}},
-  leave(){es.close();return Promise.resolve()}};
- es.onmessage=e=>{
-  peers=JSON.parse(e.data).map(p=>({peer:p.id,presence:p.presence||{},isMe:p.id===id,sameTab:p.id===id,kind:"viewer",guest:false,by:null}));
-  hs.forEach(h=>h({peers,joined:[],left:[],updated:[]}));
- };
- await new Promise(res=>{es.onopen=res;setTimeout(res,3000)});
- return r;
-}};
 async function joinRoom(){
  const nick=($("nick").value.trim()||"Гравець").slice(0,12),code=($("code").value.toLowerCase().replace(/[^a-z0-9]/g,"")||rc());
  const err=m=>{$("lerr").textContent=m};
  let room=null;
- room=localRoom;
+ try{room=await claude.use("room")}catch(e){}
  if(!room)return err("Кімнати недоступні в цьому вікні. Відкрийте гру за запрошенням (увійшовши в акаунт).");
  let r;
  try{r=await room.join("durak-"+code)}catch(e){return err("Не вдалося увійти в кімнату. Спробуйте ще раз.")}
- NET={room:r,code,nick,lsm:{},ll:null,n:3,cl:false,host:false,on:false,sq:0,seen:{},pl:[],last:"",me:"",hs:[]};
+ NET={room:r,code,nick,lsm:{},ll:null,dz:36,au:0,n:3,cl:false,host:false,on:false,sq:0,seen:{},pl:[],last:"",me:"",hs:[]};
  r.presence({nick,t:Date.now()});
  r.onPeers(onPeers);
  lobbyView();
@@ -409,7 +404,7 @@ function lobbyView(){
  $("box").innerHTML=`<h1>Кімната ${esc(NET.code)}</h1>`
   +hs.slice(0,4).map((p,i)=>`<div>${i+1}. ${esc(p.presence.nick)}${i===0?" · господар":""}${p.isMe?" (ви)":""}</div>`).join("")
   +(hs.length>4?"<small>Кімната заповнена: грають перші 4.</small>":"")
-  +(host?(hs.length>=2?`<button onclick="startNet()">Почати гру</button>`:"<small>Потрібно щонайменше 2 гравці.</small>"):"<small>Чекаємо, поки господар почне гру…</small>")
+  +(host?(hs.length>=2?`<div><b>Колода</b><br>${[36,52].map(d=>`<label style="display:inline-flex;gap:6px;margin-right:14px"><input type="radio" name="dz" value="${d}" ${(NET.dz||36)===d?"checked":""} onchange="NET.dz=+this.value">${d===52?"52 карти":"36 карт"}</label>`).join("")}</div>`+`<div><b>Режим</b><br>${[0,1].map(d=>`<label style="display:inline-flex;gap:6px;margin-right:14px"><input type="radio" name="au" value="${d}" ${(NET.au||0)===d?"checked":""} onchange="NET.au=+this.value">${d?"Австралійський козир":"Звичайний"}</label>`).join("")}</div>`+`<button onclick="startNet()">Почати гру</button>`:"<small>Потрібно щонайменше 2 гравці.</small>"):"<small>Чекаємо, поки господар почне гру…</small>")
   +`<button class="s" onclick="menu()">Вийти</button>`;
 }
 function onPeers(ch){
@@ -433,27 +428,35 @@ function startNet(){
  const hs=(NET.hs||[]).slice(0,4);
  if(hs.length<2||!hs[0].isMe)return;
  NET.pl=hs.map(p=>p.peer);NET.seen={};NET.on=true;NET.host=true;NET.last="";
- newGame(hs.length,hs.map((p,i)=>String(p.presence.nick).slice(0,12)||"Гравець "+(i+1)),NET.pl.map(p=>NET.lsm[p]||0),NET.pl.indexOf(NET.ll));
+ newGame(hs.length,hs.map((p,i)=>String(p.presence.nick).slice(0,12)||"Гравець "+(i+1)),NET.pl.map(p=>NET.lsm[p]||0),NET.pl.indexOf(NET.ll),NET.dz,NET.au);
 }
-function rematch(){
- if(!NET.host||!NET.room)return;
- newGame(G.n,G.nm.slice(0,G.n),NET.pl.map(p=>NET.lsm[p]||0),NET.pl.indexOf(NET.ll));
+function rematch(au,dz){
+ dz=dz===52?52:36;au=au?1:0;
+ if(NET.host&&NET.room)newGame(G.n,G.nm.slice(0,G.n),NET.pl.map(p=>NET.lsm[p]||0),NET.pl.indexOf(NET.ll),dz,au);
+ else if(!NET.cl){cfg.dz=dz;cfg.au=au;newGame(cfg.n,["Ви"],[cfg.sl||0],cfg.ll,dz,au)}
+}
+function nextGame(au,dz){
+ if(!G.over||G.starter!==0)return;
+ if(sw)G.nextReq=[au,dz];else rematch(au,dz);
 }
 
 /* ---------- гра ---------- */
 function start(){
  cfg.n=+document.querySelector('input[name=n]:checked').value;
+ cfg.dz=+document.querySelector('input[name=dz]:checked').value;
+ cfg.au=+document.querySelector('input[name=au]:checked').value;
  NET={};
- newGame(cfg.n,["Ви"],[cfg.sl||0],cfg.ll);
+ newGame(cfg.n,["Ви"],[cfg.sl||0],cfg.ll,cfg.dz,cfg.au);
 }
-function newGame(n,hn,ls,first){
- const deck=[];S.forEach((_,s)=>R.forEach(r=>deck.push({s,r})));
+function newGame(n,hn,ls,first,dsz,au){
+ dsz=dsz===52?52:36;
+ const deck=[],RR=dsz===52?[2,3,4,5,6,7,8,9,10,11,12,13,14]:R;S.forEach((_,s)=>RR.forEach(r=>deck.push({s,r})));
  deck.sort(()=>Math.random()-.5);
- G={id:Math.random(),n,deck,trump:deck[0],h:[],t:[],out:[],hu:[],nm:[],att:0,ph:"lead",cap:6,ord:[],ti:0,ps:0,mode:"?",first:true,hold:false,go:false,tk:0,bn:0,pile:0,pend:null,lives:[3,3,3,3],ls:Array.from({length:n},(_,i)=>(ls||[])[i]||0),loser:-1,lockSeat:-1,lockT:0,lastR:0,six:false,played:[],sq:0,ts:Array.from({length:n},()=>[]),cf:Array(n).fill(false),pm:Array(n).fill(""),msg:"",over:false,busy:false};
+ G={id:Math.random(),dsz,aus:!!au,starter:-1,n,deck,trump:deck[0],h:[],t:[],out:[],hu:[],nm:[],att:0,ph:"lead",cap:6,ord:[],ti:0,ps:0,mode:"?",first:true,hold:false,go:false,tk:0,bn:0,pile:0,pend:null,lives:[3,3,3,3],ls:Array.from({length:n},(_,i)=>(ls||[])[i]||0),loser:-1,lockSeat:-1,lockT:0,lastR:0,six:false,played:[],sq:0,ts:Array.from({length:n},()=>[]),cf:Array(n).fill(false),pm:Array(n).fill(""),msg:"",over:false,busy:false};
  for(let i=0;i<n;i++){G.h.push([]);G.out.push(false);G.hu.push(i<hn.length);G.nm.push(i<hn.length?hn[i]:"Бот "+i)}
  for(let i=0;i<n;i++)deal(i);
  let best=99;
- for(let i=0;i<n;i++)G.h[i].filter(isT).forEach(c=>{if(c.r<best){best=c.r;G.att=i}});
+ for(let i=0;i<n;i++)G.h[i].filter(isT).forEach(c=>{if(st(c)<best){best=st(c);G.att=i}});
  const byLoss=first>=0&&first<n;
  if(byLoss)G.att=(first-1+n)%n;
  newBout();
@@ -477,7 +480,7 @@ const SP=[
 ];
 const suitG=(s,cx,cy,sz,col,rot)=>`<g fill="${col}" transform="translate(${cx-sz/2} ${cy-sz/2}) ${rot?`rotate(180 ${sz/2} ${sz/2}) `:""}scale(${sz/24})">${SP[s]}</g>`;
 const L6=[[35,36],[65,36],[35,72],[65,72],[35,108],[65,108]],L4=[[35,31],[65,31],[35,56],[65,56],[35,88],[65,88],[35,113],[65,113]];
-const PL={6:L6,7:[...L6,[50,54]],8:[...L6,[50,54],[50,90]],9:[...L4,[50,72]],10:[...L4,[50,43.5],[50,100.5]]};
+const PL={2:[[50,36],[50,108]],3:[[50,34],[50,72],[50,110]],4:[[35,38],[65,38],[35,106],[65,106]],5:[[35,38],[65,38],[50,72],[35,106],[65,106]],6:L6,7:[...L6,[50,54]],8:[...L6,[50,54],[50,90]],9:[...L4,[50,72]],10:[...L4,[50,43.5],[50,100.5]]};
 function courtSvg(c,col){
  const k=c.r,red=col==="#c62828",tint=red?"#fbe9e5":"#e6e9f2",gold="#e3b02d",skin="#f6dcc0";
  const head=`<circle cx="24" cy="21" r="8.5" fill="${skin}" stroke="#3a2a1a" stroke-width=".8"/><circle cx="21" cy="20" r=".9" fill="#222"/><circle cx="27" cy="20" r=".9" fill="#222"/><path d="M21.5 24.5q2.5 1.5 5 0" stroke="#7a2a2a" stroke-width=".8" fill="none"/>`;
@@ -493,7 +496,7 @@ function courtSvg(c,col){
 function faceSvg(c){
  const col=c.s===1||c.s===2?"#c62828":"#1b1f2a",r=rl(c.r),two=String(r).length>1;
  const idx=`<text x="14" y="${two?25:27}" text-anchor="middle" font-family="Georgia,'Times New Roman','DejaVu Serif',serif" font-weight="700" font-size="${two?19:24}" fill="${col}">${r}</text>${suitG(c.s,14,39,14,col)}`;
- const body=c.r===14?suitG(c.s,50,72,50,col)+`<circle cx="50" cy="72" r="35" fill="none" stroke="${col}" stroke-width="1" opacity=".35"/>`:c.r>=11?courtSvg(c,col):PL[c.r].map(([x,y])=>suitG(c.s,x,y,19,col,y>72)).join("");
+ const body=c.r===14?suitG(c.s,50,72,50,col)+`<circle cx="50" cy="72" r="35" fill="none" stroke="${col}" stroke-width="1" opacity=".35"/>`:c.r>=11?courtSvg(c,col):PL[c.r].map(([x,y])=>suitG(c.s,x,y,c.r<=5?23:19,col,y>72)).join("");
  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 144"><rect x=".75" y=".75" width="98.5" height="142.5" rx="9" fill="#fdfaf1" stroke="#2b2b2b" stroke-width="1.5"/>${idx}<g transform="rotate(180 50 72)">${idx}</g>${body}</svg>`;
 }
 const SV={};
@@ -522,12 +525,13 @@ function fit(){
 addEventListener("resize",()=>{if(G)fit()});
 function render(){
  if(sw)return;
+ if(G.over&&G.starter<0&&!NET.cl)G.starter=(G.loser>=0&&G.hu[G.loser])?G.loser:0;
  const t=turnOf(),mine=!G.over&&!G.busy&&t===0;
  $("table").dataset.n=G.n;
- $("mode").textContent=G.mode==="?"?"Режим визначить перший хід":G.mode==="tr"?"Перевідний":"Підкидний";
+ $("mode").textContent=(G.mode==="?"?"Режим визначить перший хід":G.mode==="tr"?"Перевідний":"Підкидний")+" · "+(G.dsz===52?"52 карти":"36 карт")+(G.aus?" · австралійський козир":"");
  const rb=`<button class="s" onclick="rst()">${rstArm?"Точно скинути?":"Скинути поразки"}</button>`;
  $("score").innerHTML=`<span>Поразки за сесію:</span>`+G.nm.map((n,i)=>G.hu[i]?`<span>${esc(n)}: <b>${G.ls[i]}</b></span>`:"").join("")+rb;
- $("opp").innerHTML=G.h.map((h,i)=>{if(!i)return"";const [c,r,pos]=((SEAT[G.n]||SEAT[4])[i])||[2,1,"top"];return `<div class="opp seat ${pos}${!G.over&&t===i?" act":""}${rolec(i)}" data-p="${i}" style="grid-column:${c};grid-row:${r}">${plate(i)}<div class="fan">${h.map(()=>'<div class="c back mini"></div>').join("")}</div></div>`}).join("");
+ $("opp").innerHTML=G.h.map((h,i)=>{if(!i)return"";const [c,r,pos]=((SEAT[G.n]||SEAT[4])[i])||[2,1,"top"];return `<div class="opp seat ${pos}${!G.over&&t===i?" act":""}${rolec(i)}" data-p="${i}" style="grid-column:${c};grid-row:${r}">${plate(i)}${(()=>{const r=h.filter(c=>(G.ts[i]||[]).includes(ci(c)));return (r.length?`<div class="rv">${r.map(c=>card(c,"mini up")).join("")}</div>`:"")+`<div class="fan">${Array(h.length-r.length).fill('<div class="c back mini"></div>').join("")}</div>`})()}</div>`}).join("");
  $("deck").innerHTML=G.deck.length
   ?`<div class="bigs" style="color:${G.trump.s===1||G.trump.s===2?"#ff8a80":"var(--txt)"}">${S[G.trump.s]}</div>`+card(G.trump,"t")+(G.deck.length>1?'<div class="c back"></div>':"")+`<div class="cnt" style="position:absolute;bottom:-18px;left:50%;transform:translateX(-50%);white-space:nowrap">${G.deck.length} у колоді</div>`
   :`<div class="cnt" style="font-size:18px">Козир<br><span style="font-size:36px">${S[G.trump.s]}</span></div>`;
@@ -536,7 +540,7 @@ function render(){
  $("tbl").innerHTML=G.t.map((p,i)=>`<div class="pair ${p.d?"":"u"}">${card(p.a,p.d||!defMe||!sel?"":"tg",`data-t="${i}"`)}${p.d?card(p.d,"d",`data-d="${i}"`):""}</div>`).join("");
  $("mytag").className="seat myseat"+(!G.over&&t===0?" act":"")+rolec(0);
  $("mytag").innerHTML=plate(0);
- $("me").innerHTML=G.h[0].map((c,i)=>card(c,sel&&c.s===sel.s&&c.r===sel.r?"sel":"",`data-i="${i}"`)).join("");
+ $("me").innerHTML=G.h[0].map((c,i)=>card(c,(sel&&c.s===sel.s&&c.r===sel.r?"sel":"")+((G.ts[0]||[]).includes(ci(c))?" shown":""),`data-i="${i}"`)).join("");
  $("msg").textContent=G.over?"":G.msg||"";
  $("who").textContent=whoLine();
  let b="";
@@ -551,13 +555,19 @@ function render(){
  fit();
  sounds();
  if(NET.host&&NET.room){const s=enc();if(s!==NET.last){NET.last=s;NET.room.presence({g:s})}}
+ if(!G.over)overSeen=false;
  if(G.over&&G.six&&!tiesOn){tiesOn=true;spawnTies();if(snd)setTimeout(SFX.wah,900)}
  if(!G.over&&tiesOn){tiesOn=false;$("ties").innerHTML=""}
  if(G.over){
   if(NET.host){NET.pl.forEach((p,i)=>NET.lsm[p]=G.ls[i]);NET.ll=G.loser>=0?NET.pl[G.loser]:null}
   else if(!NET.cl){cfg.sl=G.ls[0];cfg.ll=G.loser}
   const sc=G.nm.map((n,i)=>G.hu[i]?`<div>${esc(n)}: поразок ${G.ls[i]}</div>`:"").join("")+rb;
-  $("box").innerHTML=`<h1>${esc(G.msg)}</h1>${sc}`+(NET.host?`<button onclick="rematch()">Грати ще</button><button class="s" onclick="menu()">Вийти</button>`:NET.cl?`<small>Чекаємо, поки господар почне нову гру…</small><button class="s" onclick="menu()">Вийти</button>`:`<button onclick="menu()">Нова гра</button>`);
+  if(!overSeen){overSeen=true;nextAu=G.aus?1:0;nextDz=G.dsz||36}
+  const rad=(name,vals,cur,fn)=>vals.map(([v,t])=>`<label style="display:inline-flex;gap:6px;margin-right:12px"><input type="radio" name="${name}" value="${v}" ${cur===v?"checked":""} onchange="${fn}=+this.value">${t}</label>`).join("");
+  const pick=G.starter===0
+   ?`<small>Ваша черга тасувати карти: оберіть режим і роздайте.</small><div><b>Режим</b><br>${rad("pau",[[0,"Звичайний"],[1,"Австралійський козир"]],nextAu,"nextAu")}</div><div><b>Колода</b><br>${rad("pdz",[[36,"36 карт"],[52,"52 карти"]],nextDz,"nextDz")}</div><button onclick="I({k:'next',au:nextAu,dz:nextDz})">Роздати карти</button>`
+   :`<small>${esc(nm(G.starter)||"")} тасує карти й обирає режим…</small>`;
+  $("box").innerHTML=`<h1>${esc(G.msg)}</h1>${sc}${pick}<button class="s" onclick="menu()">Вийти</button>`;
   $("ov").classList.remove("hide");
  }
 }
@@ -633,7 +643,7 @@ function rst(){
  if(G)render();
 }
 function resetLosses(){
- G.ls=G.ls.map(()=>0);G.loser=-1;
+ G.ls=G.ls.map(()=>0);G.loser=-1;G.starter=-1;
  if(NET.host){NET.pl.forEach(p=>NET.lsm[p]=0);NET.ll=null}
  else if(!NET.cl){cfg.sl=0;cfg.ll=-1}
  G.msg=`${nm(0)} ${vb(0,"скинув","скинули")} лічильник поразок.`;
@@ -694,7 +704,7 @@ function bot(){
    const pr=G.t.find(x=>!x.d),o=rnd(b);
    if(pr&&o&&!beats(pr.a,o)){pr.bad="beat";pr.who=p;pr.prev=snap();pr.pm=G.mode;return fly(opEl(p),o,()=>run(()=>{doBeat(p,pr,o);G.msg="";after()}),document.querySelector(`#tbl [data-t="${G.t.indexOf(pr)}"]`)||$("tbl"),650)}
   }
-  if(!plan||plan.some(([q,o])=>isT(o)&&o.r>=12&&!isT(q.a)&&G.deck.length>4))return take(p);
+  if(!plan||plan.some(([q,o])=>isT(o)&&st(o)>=12&&!isT(q.a)&&G.deck.length>4))return take(p);
   let n=plan.length;
   plan.forEach(([q,o])=>fly(opEl(p),o,()=>{if(--n===0)run(()=>{plan.forEach(([q,o])=>doBeat(p,q,o));G.msg="";after()})},document.querySelector(`#tbl [data-t="${G.t.indexOf(q)}"]`)||$("tbl"),650));
   return;
@@ -703,7 +713,7 @@ function bot(){
   const o=rnd(b.filter(c=>!canThrow(p,c)));
   if(o){const s=snap();return fly(opEl(p),o,()=>run(()=>{G.t.forEach(x=>{if(x.bad==="beat")x.bad=null});G.h[p]=G.h[p].filter(x=>x!==o);G.t.push({a:o,n:++G.sq,bad:"add",who:p,prev:s});G.ph="defend";G.ps=0;G.msg="";after()}),$("tbl"),650)}
  }
- const c=low(b.filter(c=>canThrow(p,c)&&(!isT(c)||!G.deck.length||c.r<=10)));
+ const c=low(b.filter(c=>canThrow(p,c)&&(!isT(c)||!G.deck.length||st(c)<=10)));
  if(c)return fly(opEl(p),c,()=>run(()=>playCard(p,c)),$("tbl"),650);
  passTurn();
 }
