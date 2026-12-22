@@ -162,6 +162,11 @@ body{background:
 .rv{display:flex;justify-content:center;margin:3px 0 2px}
 .c.mini.up{width:34px;height:49px;margin-left:3px;border-radius:5px;box-shadow:0 0 8px #e8c45a}
 #me .c.shown{box-shadow:0 0 0 2px #e8c45a,0 2px 5px #0006}
+
+/* меню завжди вміщається в екран */
+.ov{overflow:auto}
+.box{max-height:calc(100vh - 20px);max-height:calc(100dvh - 20px);overflow:auto;gap:9px}
+@media (max-height:640px){.box{padding:12px 16px;gap:6px}.box h1{font-size:20px}.box small{font-size:11.5px}}
 </style>
 </head>
 <body>
@@ -385,11 +390,27 @@ function lobby(){
  <div id="lerr"></div>
  <button onclick="joinRoom()">Увійти</button><button class="s" onclick="menu()">Назад</button>`;
 }
+const localRoom={async join(name){
+ const id=Math.random().toString(36).slice(2,10);
+ let peers=[],hs=[];
+ const es=new EventSource(`/events?room=${name}&id=${id}`);
+ const r={name,
+  presence(patch){return fetch("/presence",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({room:name,id,patch})}).then(()=>{}).catch(()=>{})},
+  peers:()=>peers,
+  onPeers(h){hs.push(h);return()=>{hs=hs.filter(x=>x!==h)}},
+  leave(){es.close();return Promise.resolve()}};
+ es.onmessage=e=>{
+  peers=JSON.parse(e.data).map(p=>({peer:p.id,presence:p.presence||{},isMe:p.id===id,sameTab:p.id===id,kind:"viewer",guest:false,by:null}));
+  hs.forEach(h=>h({peers,joined:[],left:[],updated:[]}));
+ };
+ await new Promise(res=>{es.onopen=res;setTimeout(res,3000)});
+ return r;
+}};
 async function joinRoom(){
  const nick=($("nick").value.trim()||"Гравець").slice(0,12),code=($("code").value.toLowerCase().replace(/[^a-z0-9]/g,"")||rc());
  const err=m=>{$("lerr").textContent=m};
  let room=null;
- try{room=await claude.use("room")}catch(e){}
+ room=localRoom;
  if(!room)return err("Кімнати недоступні в цьому вікні. Відкрийте гру за запрошенням (увійшовши в акаунт).");
  let r;
  try{r=await room.join("durak-"+code)}catch(e){return err("Не вдалося увійти в кімнату. Спробуйте ще раз.")}
