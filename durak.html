@@ -174,9 +174,6 @@ body{background:
 .deck .back:not(.hb){z-index:2}
 .bigs.flash{animation:bigpop .9s ease-out}
 @keyframes bigpop{0%{transform:translateX(-50%) scale(2.6);filter:drop-shadow(0 0 14px #ffd54d)}100%{transform:translateX(-50%) scale(1);filter:none}}
-
-/* ===== v10: нові лицьові сторони карт ===== */
-.c:not(.back){background:transparent;border-radius:calc(var(--cw)*.09)}
 </style>
 </head>
 <body>
@@ -409,11 +406,27 @@ function lobby(){
  <div id="lerr"></div>
  <button onclick="joinRoom()">Увійти</button><button class="s" onclick="menu()">Назад</button>`;
 }
+const localRoom={async join(name){
+ const id=Math.random().toString(36).slice(2,10);
+ let peers=[],hs=[];
+ const es=new EventSource(`/events?room=${name}&id=${id}`);
+ const r={name,
+  presence(patch){return fetch("/presence",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({room:name,id,patch})}).then(()=>{}).catch(()=>{})},
+  peers:()=>peers,
+  onPeers(h){hs.push(h);return()=>{hs=hs.filter(x=>x!==h)}},
+  leave(){es.close();return Promise.resolve()}};
+ es.onmessage=e=>{
+  peers=JSON.parse(e.data).map(p=>({peer:p.id,presence:p.presence||{},isMe:p.id===id,sameTab:p.id===id,kind:"viewer",guest:false,by:null}));
+  hs.forEach(h=>h({peers,joined:[],left:[],updated:[]}));
+ };
+ await new Promise(res=>{es.onopen=res;setTimeout(res,3000)});
+ return r;
+}};
 async function joinRoom(){
  const nick=($("nick").value.trim()||"Гравець").slice(0,12),code=($("code").value.toLowerCase().replace(/[^a-z0-9]/g,"")||rc());
  const err=m=>{$("lerr").textContent=m};
  let room=null;
- try{room=await claude.use("room")}catch(e){}
+ room=localRoom;
  if(!room)return err("Кімнати недоступні в цьому вікні. Відкрийте гру за запрошенням (увійшовши в акаунт).");
  let r;
  try{r=await room.join("durak-"+code)}catch(e){return err("Не вдалося увійти в кімнату. Спробуйте ще раз.")}
@@ -500,29 +513,29 @@ function newBout(){G.played=[];G.bn++;G.ph="lead";G.cap=Math.min(lim(),G.h[dfn()
 const SP=[
  '<path d="M12 1C12 1 2 9.5 2 15.2c0 3.6 2.8 5.6 5.7 5.3 1.4-.2 2.6-.9 3.3-2C10.8 21 10 22.6 8.2 24h7.6c-1.8-1.4-2.6-3-2.8-5.5.7 1.1 1.9 1.8 3.3 2 2.9.3 5.7-1.7 5.7-5.3C22 9.5 12 1 12 1z"/>',
  '<path d="M12 22.5C5 17 1.5 12.5 1.5 8.3 1.5 4.9 4 2.5 7.1 2.5c2 0 3.9 1.1 4.9 3 1-1.9 2.9-3 4.9-3 3.1 0 5.6 2.4 5.6 5.8 0 4.2-3.5 8.7-10.5 14.2z"/>',
- '<path d="M12 .8l8 11.2-8 11.2-8-11.2z"/>',
+ '<path d="M12 1.5l9 10.5-9 10.5L3 12z"/>',
  '<circle cx="12" cy="6.3" r="5.7"/><circle cx="5.3" cy="14" r="5.7"/><circle cx="18.7" cy="14" r="5.7"/><circle cx="12" cy="12.4" r="3.4"/><path d="M12 12.5C12.2 17.5 10.6 20.8 7.4 23.4L16.6 23.4C13.4 20.8 11.8 17.5 12 12.5Z"/>'
 ];
 const suitG=(s,cx,cy,sz,col,rot)=>`<g fill="${col}" transform="translate(${cx-sz/2} ${cy-sz/2}) ${rot?`rotate(180 ${sz/2} ${sz/2}) `:""}scale(${sz/24})">${SP[s]}</g>`;
 const L6=[[35,36],[65,36],[35,72],[65,72],[35,108],[65,108]],L4=[[35,31],[65,31],[35,56],[65,56],[35,88],[65,88],[35,113],[65,113]];
 const PL={2:[[50,36],[50,108]],3:[[50,34],[50,72],[50,110]],4:[[35,38],[65,38],[35,106],[65,106]],5:[[35,38],[65,38],[50,72],[35,106],[65,106]],6:L6,7:[...L6,[50,54]],8:[...L6,[50,54],[50,90]],9:[...L4,[50,72]],10:[...L4,[50,43.5],[50,100.5]]};
-const suitH=(s,cx,cy,sz,col)=>`<g fill="${col}" stroke="#fff" stroke-width="${2.6*24/sz}" stroke-linejoin="round" paint-order="stroke" transform="translate(${cx-sz/2} ${cy-sz/2}) scale(${sz/24})">${SP[s]}</g>`;
-const GOLD="#f1b72a",CRIM="#b5322a",INK="#17140f",CYAN="#1ea7d6",ORNG="#f08a2b",SKIN="#f6d9bd";
-const faceBase=`<circle cx="33" cy="22" r="8" fill="${SKIN}" stroke="#2a1a10" stroke-width=".8"/><circle cx="29.8" cy="20.5" r=".9" fill="#222"/><circle cx="36.2" cy="20.5" r=".9" fill="#222"/>`;
-function halfFig(k){
- if(k===13)return `<path d="M5 58L10 31Q33 24 56 31L61 58Z" fill="${INK}"/><path d="M12 58L15 32L22 31L20 58ZM54 58L51 32L44 31L46 58Z" fill="${CYAN}"/><path d="M33 33L41 46L33 58L25 46Z" fill="${CRIM}" stroke="${GOLD}" stroke-width="1.2"/><g fill="${GOLD}"><circle cx="17" cy="45" r="1.5"/><circle cx="49" cy="45" r="1.5"/><circle cx="12" cy="52" r="1.5"/><circle cx="54" cy="52" r="1.5"/><circle cx="19" cy="38" r="1.3"/><circle cx="47" cy="38" r="1.3"/></g><rect x="49" y="4" width="3.4" height="34" fill="#dfe3e8" stroke="#333" stroke-width=".8"/><rect x="45" y="37" width="11" height="2.8" fill="${GOLD}" stroke="#333" stroke-width=".6"/>${faceBase}<path d="M24.5 22Q33 40 41.5 22Q38 31 33 31Q28 31 24.5 22Z" fill="#e9e9e9" stroke="#444" stroke-width=".7"/><path d="M24 15L25 5l4.5 5L33 3l3.5 7L41 5l1 10z" fill="${GOLD}" stroke="#8a6a10" stroke-width=".8"/><rect x="24" y="13" width="18" height="3" fill="${CRIM}"/>`;
- if(k===12)return `<path d="M5 58L10 32Q33 25 56 32L61 58Z" fill="${GOLD}"/><path d="M13 58L16 33L24 31L21 58Z" fill="${CYAN}"/><path d="M53 58L50 33L42 31L45 58Z" fill="${ORNG}"/><path d="M25 58L28 33L33 32L33 58Z" fill="${INK}"/><path d="M41 58L38 33L33 32L33 58Z" fill="${CRIM}"/><path d="M16 20C13 10 19 5 33 5s20 5 17 15C47 16 42 14 33 14s-14 2-17 6z" fill="#7a4b22"/><path d="M16 19q-4 14 1 19l3-2q-3-8-1-14zM50 19q4 14-1 19l-3-2q3-8 1-14z" fill="#7a4b22"/>${faceBase}<path d="M30.5 26q2.5 2 5 0" stroke="${CRIM}" stroke-width="1.2" fill="none"/><g fill="#fff" stroke="#777" stroke-width=".6"><circle cx="22" cy="31" r="2.2"/><circle cx="27" cy="33" r="2.2"/><circle cx="33" cy="34" r="2.2"/><circle cx="39" cy="33" r="2.2"/><circle cx="44" cy="31" r="2.2"/></g><path d="M20 13Q33-7 46 13Q33 5 20 13z" fill="${CYAN}"/><path d="M22 10Q33-3 44 10Q33 3 22 10z" fill="${ORNG}"/><path d="M25 7Q33 0 41 7Q33 3 25 7z" fill="${GOLD}"/><rect x="22" y="12" width="22" height="2.4" fill="${GOLD}"/><path d="M8 39L12 52" stroke="#2f7a2a" stroke-width="1.3"/><circle cx="8" cy="36" r="3.2" fill="#f6c431" stroke="#8a6a10" stroke-width=".6"/><circle cx="8" cy="36" r="1.2" fill="${CRIM}"/>`;
- return `<path d="M5 58L10 33Q33 26 56 33L61 58Z" fill="${CRIM}"/><path d="M10 58L33 34L56 58" stroke="${INK}" stroke-width="5" fill="none"/><path d="M10 33L33 58L56 33" stroke="${GOLD}" stroke-width="2" fill="none"/><path d="M17 58L33 41L49 58" stroke="${GOLD}" stroke-width="1.2" fill="none"/><rect x="6" y="6" width="2.6" height="48" fill="#8a6a2a"/><path d="M3 8L11 3L11 13z" fill="#d8dde3" stroke="#555" stroke-width=".6"/>${faceBase}<path d="M24 22q-3-8 3-9l2 9zM42 22q3-8-3-9l-2 9z" fill="#f3c43c"/><path d="M30.5 26q2.5 1.6 5 0" stroke="${CRIM}" stroke-width="1.1" fill="none"/><path d="M23 15Q33 0 43 15z" fill="${INK}"/><rect x="23" y="14" width="20" height="3" fill="${GOLD}"/><path d="M40 8Q54 0 58 12Q48 9 40 8z" fill="${GOLD}" stroke="#8a6a10" stroke-width=".6"/>`;
-}
 function courtSvg(c,col){
- const half=halfFig(c.r)+suitH(c.s,12,13,12,col);
- return `<rect x="17" y="14" width="66" height="116" fill="#fff" stroke="#222" stroke-width=".9"/><g transform="translate(17 14)">${half}</g><g transform="rotate(180 50 72)"><g transform="translate(17 14)">${half}</g></g><path d="M17 72h66" stroke="#222" stroke-width=".5" opacity=".5"/>`;
+ const k=c.r,red=col==="#c62828",tint=red?"#fbe9e5":"#e6e9f2",gold="#e3b02d",skin="#f6dcc0";
+ const head=`<circle cx="24" cy="21" r="8.5" fill="${skin}" stroke="#3a2a1a" stroke-width=".8"/><circle cx="21" cy="20" r=".9" fill="#222"/><circle cx="27" cy="20" r=".9" fill="#222"/><path d="M21.5 24.5q2.5 1.5 5 0" stroke="#7a2a2a" stroke-width=".8" fill="none"/>`;
+ const hairQ='<path d="M14.5 22C12 11 16 6 24 6s12 5 9.5 16C32 17 29 15 24 15s-8 2-9.5 7z" fill="#7a4b22"/><path d="M14.5 20q-3.5 14 1.5 19l3-2q-3-8-2-15zM33.5 20q3.5 14-1.5 19l-3-2q3-8 2-15z" fill="#7a4b22"/>';
+ const crownK=`<path d="M15 14l2-9 5 6 2-8 2 8 5-6 2 9z" fill="${gold}" stroke="#8a6a10" stroke-width=".8"/>`;
+ const tiara=`<path d="M17 13l3-6 4 4 4-4 3 6z" fill="${gold}" stroke="#8a6a10" stroke-width=".8"/><circle cx="24" cy="9" r="1.4" fill="${col}"/>`;
+ const beard='<path d="M16.5 22q7.5 15 15 0-1 6-7.5 9-6.5-3-7.5-9z" fill="#8a5a2b"/>';
+ const capJ=`<path d="M15 15q9-12 18 0z" fill="${col}"/><path d="M31 10q10-7 13 3q-8 0-13-3z" fill="${gold}"/><path d="M15.5 21q-1.5-5 2.5-7l-.5 8zM32.5 21q1.5-5-2.5-7l.5 8z" fill="#8a5a2b"/>`;
+ const fig=k===12?hairQ+head+tiara:k===13?head+beard+crownK:head+capJ;
+ const half=`<path d="M4 48L8 34Q24 28 40 34L44 48z" fill="${col}"/>${fig}<path d="M17 31l7 14 7-14" stroke="${gold}" stroke-width="2.2" fill="none"/>${suitG(c.s,24,42,8,"#fff3c4")}`;
+ return `<rect x="26" y="22" width="48" height="100" rx="3" fill="${tint}" stroke="${col}" stroke-width="1.2"/><g transform="translate(26 24)">${half}</g><g transform="rotate(180 50 72)"><g transform="translate(26 24)">${half}</g></g><path d="M26 72h48" stroke="${col}" stroke-width=".8" opacity=".5"/>`;
 }
 function faceSvg(c){
- const col=c.s===1||c.s===2?"#cc0000":"#111",r=rl(c.r),two=String(r).length>1;
- const idx=`<text x="13" y="${two?25:26}" text-anchor="middle" font-family="'Times New Roman',Georgia,'DejaVu Serif',serif" font-weight="500" font-size="${two?18:22}" fill="${col}">${r}</text>${suitG(c.s,13,37,11,col)}`;
- const body=c.r===14?suitG(c.s,50,72,46,col):c.r>=11?courtSvg(c,col):PL[c.r].map(([x,y])=>suitG(c.s,x,y,c.r<=5?23:19,col,y>72)).join("");
- return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 144"><rect x=".6" y=".6" width="98.8" height="142.8" rx="9" fill="#fff" stroke="#a9d3e3" stroke-width="1.2"/>${idx}<g transform="rotate(180 50 72)">${idx}</g>${body}</svg>`;
+ const col=c.s===1||c.s===2?"#c62828":"#1b1f2a",r=rl(c.r),two=String(r).length>1;
+ const idx=`<text x="14" y="${two?25:27}" text-anchor="middle" font-family="Georgia,'Times New Roman','DejaVu Serif',serif" font-weight="700" font-size="${two?19:24}" fill="${col}">${r}</text>${suitG(c.s,14,39,14,col)}`;
+ const body=c.r===14?suitG(c.s,50,72,50,col)+`<circle cx="50" cy="72" r="35" fill="none" stroke="${col}" stroke-width="1" opacity=".35"/>`:c.r>=11?courtSvg(c,col):PL[c.r].map(([x,y])=>suitG(c.s,x,y,c.r<=5?23:19,col,y>72)).join("");
+ return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 144"><rect x=".75" y=".75" width="98.5" height="142.5" rx="9" fill="#fdfaf1" stroke="#2b2b2b" stroke-width="1.5"/>${idx}<g transform="rotate(180 50 72)">${idx}</g>${body}</svg>`;
 }
 const SV={};
 function card(c,cls="",attr=""){const k=c.s*20+c.r;return `<div class="c ${cls}" ${attr}>${SV[k]||(SV[k]=faceSvg(c))}</div>`}
