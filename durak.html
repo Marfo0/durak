@@ -167,6 +167,16 @@ body{background:
 .ov{overflow:auto}
 .box{max-height:calc(100vh - 20px);max-height:calc(100dvh - 20px);overflow:auto;gap:9px}
 @media (max-height:640px){.box{padding:12px 16px;gap:6px}.box h1{font-size:20px}.box small{font-size:11.5px}}
+
+/* ===== v9: прихований козир ===== */
+.deck .hb{transform:rotate(90deg);left:calc(var(--cw)*.625 + 30px);top:calc(var(--ch)*.065);z-index:0}
+.deck .t{z-index:1}
+.deck .back:not(.hb){z-index:2}
+.bigs.flash{animation:bigpop .9s ease-out}
+@keyframes bigpop{0%{transform:translateX(-50%) scale(2.6);filter:drop-shadow(0 0 14px #ffd54d)}100%{transform:translateX(-50%) scale(1);filter:none}}
+
+/* ===== v10: нові лицьові сторони карт ===== */
+.c:not(.back){background:transparent;border-radius:calc(var(--cw)*.09)}
 </style>
 </head>
 <body>
@@ -190,7 +200,7 @@ body{background:
 <div class="ov" id="ov"><div class="box" id="box"></div></div>
 <script>
 const S=["♠","♥","♦","♣"],R=[6,7,8,9,10,11,12,13,14],L={11:"В",12:"Д",13:"К",14:"Т"};
-let nextAu=0,nextDz=36,overSeen=false,tiesOn=false,rstArm=false,G,sel=null,armed=false,last={},cfg={n:3},sw=false,skipFly=false,drag=null,justDragged=false,NET={};
+let lastTS=null,lastDk=0,nextHd=0,nextAu=0,nextDz=36,overSeen=false,tiesOn=false,rstArm=false,G,sel=null,armed=false,last={},cfg={n:3},sw=false,skipFly=false,drag=null,justDragged=false,NET={};
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const rl=r=>L[r]||r,nm=p=>G.nm[p],vb=(p,a,b)=>G.nm[p]==="Ви"?b:a;
@@ -203,13 +213,18 @@ const pv=p=>{let q=p;do{q=(q+G.n-1)%G.n}while(G.out[q]&&q!==p);return q};
 const dfn=()=>nx(G.att);
 const turnOf=()=>G.hold?-1:G.ph==="defend"?dfn():G.ph==="lead"?G.att:G.ord[G.ti];
 const sortH=p=>G.h[p].sort((x,y)=>val(x)-val(y));
-const deal=p=>{while(G.h[p].length<6&&G.deck.length)G.h[p].push(G.deck.pop());sortH(p)};
+const deal=p=>{while(G.h[p].length<6&&G.deck.length){const c=G.deck.pop();G.h[p].push(c);if(G.hid&&!G.hrev&&c===G.hidden)revealHidden(p,c)}sortH(p)};
+function revealHidden(p,c){
+ G.hrev=true;G.trump=c;G.rvd.push(ci(c));
+ G.msg=`${nm(p)} ${vb(p,"бере","берете")} прихований козир ${rl(c.r)}${S[c.s]}! Новий козир — ${S[c.s]}, старий більше не діє.`;
+}
 const isNb=p=>{const d=dfn();return p===pv(d)||p===nx(d)};
 const lim=()=>G.first?5:6;
 const canThrow=(p,c)=>G.t.length<G.cap&&(!G.t.length||(isNb(p)?G.t.some(x=>x.a.r===c.r||(x.d&&x.d.r===c.r)):c.r===G.t[0].a.r));
 const canTr=c=>{const d=dfn(),n=nx(d);return G.mode!=="pod"&&G.ph==="defend"&&G.t.length>0&&G.t.length<lim()&&n!==d&&G.t.every(x=>!x.d&&x.a.r===c.r)&&G.h[n].length>=G.t.length+1};
 const canShow=(c,p=0)=>{const d=dfn(),n=nx(d);return G.mode!=="pod"&&G.ph==="defend"&&G.t.length>0&&n!==d&&isT(c)&&G.t.every(x=>!x.d&&x.a.r===c.r)&&G.h[n].length>=G.t.length&&!(G.ts[p]||[]).includes(ci(c))};
 const snap=()=>({ph:G.ph,ti:G.ti,ps:G.ps}),restore=s=>{G.ph=s.ph;G.ti=s.ti;G.ps=s.ps};
+const suitIcon=(s,sz,col)=>`<svg viewBox="0 0 24 24" width="${sz}" height="${sz}" fill="${col}" style="display:block;margin:0 auto">${SP[s]}</svg>`;
 const SEAT={2:{1:[2,1,"top"]},3:{1:[1,1,"tl"],2:[3,1,"tr"]},4:{1:[1,2,"left"],2:[2,1,"top"],3:[3,2,"right"]}};
 const rolec=i=>G.over?"":i===G.att?" att":i===dfn()?" def":"";
 const plate=i=>`<span class="av">${esc(String(nm(i)||"?").slice(0,1).toUpperCase())}</span><b>${esc(nm(i))}</b><div class="cnt">${G.h[i].length} карт · ${tag(i)}${G.ls[i]?" · поразок "+G.ls[i]:""}</div>`;
@@ -264,6 +279,7 @@ const SYN={
  caught(){const a=A();if(!a)return;const t=a.currentTime;tone(t,.15,520,380,.35,"square");tone(t+.16,.25,380,220,.35,"square")},
  win(){const a=A();if(!a)return;const t=a.currentTime;[523,659,784,1047].forEach((f,i)=>tone(t+i*.12,.28,f,f*.999,.35,"triangle"))},
  lose(){const a=A();if(!a)return;const t=a.currentTime;[392,330,262,196].forEach((f,i)=>tone(t+i*.16,.32,f,f*.99,.3,"sawtooth"))},
+ reveal(){const a=A();if(!a)return;const t=a.currentTime;tone(t,.18,660,660,.3,"triangle");tone(t+.17,.4,990,990,.3,"triangle")},
  wah(){const a=A();if(!a)return;const t=a.currentTime;tone(t,.7,360,170,.3,"sawtooth")}
 };
 const SFX={};
@@ -279,7 +295,7 @@ function toggleSnd(){
  if(snd)SFX.card();
 }
 function sounds(){
- const cur={tl:G.t.length,td:G.t.filter(x=>x.d).length,pile:G.pile,dk:G.deck.length,over:G.over,msg:G.msg||""};
+ const cur={ts:G.trump.s,tl:G.t.length,td:G.t.filter(x=>x.d).length,pile:G.pile,dk:G.deck.length,over:G.over,msg:G.msg||""};
  const p=prevS;prevS=cur;
  $("snd").textContent=snd?"🔊":"🔇";
  if(!snd)return;
@@ -289,6 +305,7 @@ function sounds(){
  else if(cur.tl===0&&p.tl>0)cur.pile>p.pile?SFX.away():SFX.take();
  if(cur.dk<p.dk)setTimeout(()=>SFX.deal(Math.min(3,p.dk-cur.dk)),cur.tl===0&&p.tl>0?250:0);
  if(cur.msg!==p.msg&&/^(Викрито|Помітили)/.test(cur.msg))SFX.caught();
+ if(cur.ts!==p.ts&&cur.dk<=p.dk)SFX.reveal();
  if(cur.over&&!p.over){const lose=!G.out[0]&&G.out.filter(x=>!x).length===1;setTimeout(()=>lose?SFX.lose():SFX.win(),400)}
 }
 /* ---------- мережа: перестановка місць, знімок стану ---------- */
@@ -306,7 +323,7 @@ function rot(k){
 }
 const ci=c=>c.s*13+c.r-2,dc=i=>({s:Math.floor(i/13),r:i%13+2});
 function enc(){
- return JSON.stringify({dz:G.dsz,au:G.aus?1:0,sr:G.starter,n:G.n,tr:ci(G.trump),dk:G.deck.length,pl:G.pile,m:G.mode,f:G.first?1:0,a:G.att,p:G.ph,ti:G.ti,ps:G.ps,cp:G.cap,ho:G.hold?1:0,ov:G.over?1:0,ord:G.ord,o:G.out.map(x=>x?1:0),h:G.h.map(h=>h.map(ci)),t:G.t.map(x=>[ci(x.a),x.d?ci(x.d):-1]),nm:G.nm,hu:G.hu.map(x=>x?1:0),cf:G.cf.map(x=>x?1:0),ms:G.msg,pm:G.pm,ls:G.ls,ts:G.ts,sx:G.six?1:0,pk:NET.pl});
+ return JSON.stringify({hd:G.hid?1:0,hr:G.hrev?1:0,rd:G.rvd,dz:G.dsz,au:G.aus?1:0,sr:G.starter,n:G.n,tr:ci(G.trump),dk:G.deck.length,pl:G.pile,m:G.mode,f:G.first?1:0,a:G.att,p:G.ph,ti:G.ti,ps:G.ps,cp:G.cap,ho:G.hold?1:0,ov:G.over?1:0,ord:G.ord,o:G.out.map(x=>x?1:0),h:G.h.map(h=>h.map(ci)),t:G.t.map(x=>[ci(x.a),x.d?ci(x.d):-1]),nm:G.nm,hu:G.hu.map(x=>x?1:0),cf:G.cf.map(x=>x?1:0),ms:G.msg,pm:G.pm,ls:G.ls,ts:G.ts,sx:G.six?1:0,pk:NET.pl});
 }
 function onSnap(str){
  let o;try{o=JSON.parse(str)}catch(e){return}
@@ -314,7 +331,7 @@ function onSnap(str){
  if(seat<0)return;
  const tr=dc(o.tr);
  NET.on=true;NET.cl=true;
- G={id:"c",dsz:o.dz||36,aus:!!o.au,starter:o.sr==null?-1:o.sr,n:o.n,trump:tr,deck:Array.from({length:o.dk},(_,i)=>i?{s:0,r:7}:tr),pile:o.pl,mode:o.m,first:!!o.f,att:o.a,ph:o.p,ti:o.ti,ps:o.ps,cap:o.cp,hold:!!o.ho,over:!!o.ov,ord:o.ord,out:o.o.map(x=>!!x),h:o.h.map(h=>h.map(dc)),t:o.t.map(x=>({a:dc(x[0]),d:x[1]<0?null:dc(x[1])})),nm:o.nm,hu:o.hu.map(x=>!!x),cf:o.cf.map(x=>!!x),msg:o.ms,pm:o.pm,ls:o.ls||[],ts:o.ts||[],six:!!o.sx,lives:[3,3,3,3],tk:0,bn:0,go:false,pend:null,busy:false};
+ G={id:"c",hid:!!o.hd,hrev:!!o.hr,rvd:o.rd||[],dsz:o.dz||36,aus:!!o.au,starter:o.sr==null?-1:o.sr,n:o.n,trump:tr,deck:Array.from({length:o.dk},(_,i)=>i?{s:0,r:7}:tr),pile:o.pl,mode:o.m,first:!!o.f,att:o.a,ph:o.p,ti:o.ti,ps:o.ps,cap:o.cp,hold:!!o.ho,over:!!o.ov,ord:o.ord,out:o.o.map(x=>!!x),h:o.h.map(h=>h.map(dc)),t:o.t.map(x=>({a:dc(x[0]),d:x[1]<0?null:dc(x[1])})),nm:o.nm,hu:o.hu.map(x=>!!x),cf:o.cf.map(x=>!!x),msg:o.ms,pm:o.pm,ls:o.ls||[],ts:o.ts||[],six:!!o.sx,lives:[3,3,3,3],tk:0,bn:0,go:false,pend:null,busy:false};
  rot(seat);
  G.busy=!G.over&&turnOf()!==0;
  sel=sel&&G.h[0].find(x=>x.s===sel.s&&x.r===sel.r)||null;
@@ -325,7 +342,7 @@ function asSeat(s,fn){
  sw=true;skipFly=true;rot(s);
  G.busy=!G.over&&turnOf()!==0;
  try{fn()}finally{rot(G.n-s);sw=false;skipFly=false}
- if(G.nextReq){const r=G.nextReq;G.nextReq=null;return rematch(r[0],r[1])}
+ if(G.nextReq){const r=G.nextReq;G.nextReq=null;return rematch(r[0],r[1],r[2])}
  loop();
 }
 function I(it){
@@ -344,7 +361,7 @@ function run(it){
  if(k==="take")return take(0);
  if(k==="pass")return pass();
  if(k==="disc")return discard();
- if(k==="next")return nextGame(+it.au,+it.dz);
+ if(k==="next")return nextGame(+it.au,+it.dz,+it.hd);
  if(k==="rst")return resetLosses();
  if(k==="acc")return accuse(+it.i,!!it.d);
 }
@@ -372,11 +389,13 @@ function menu(){
  $("box").innerHTML=`<h1>Дурак</h1>
  <div><b>Колода</b><br>${[36,52].map(d=>`<label style="display:inline-flex;gap:6px;margin-right:14px"><input type="radio" name="dz" value="${d}" ${(cfg.dz||36)===d?"checked":""}>${d===52?"52 карти":"36 карт"}</label>`).join("")}</div>
  <div><b>Режим</b><br>${[0,1].map(d=>`<label style="display:inline-flex;gap:6px;margin-right:14px"><input type="radio" name="au" value="${d}" ${(cfg.au||0)===d?"checked":""}>${d?"Австралійський козир":"Звичайний"}</label>`).join("")}</div>
+ <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="hd" ${cfg.hd?"checked":""}>Прихований козир</label>
  <div><b>Гравців (проти ботів)</b><br>${[2,3,4].map(n=>`<label style="display:inline-flex;gap:6px;margin-right:14px"><input type="radio" name="n" value="${n}" ${cfg.n===n?"checked":""}>${n}</label>`).join("")}</div>
  <small>Режим визначається першим ходом: якщо перший захисник переведе — гра перевідна, інакше підкидна.</small>
  <small>Підкидають сусіди відбивного (будь-який ранг зі столу), а далекий гравець — лише ранг першої карти. У першому відбої на столі не більше 5 карт.</small>
  <small>Шулер: у кожного 3 спроби. Незаконний хід — шахрайство, його помічають з імовірністю 35% (боти) або викривають живі гравці: двічі натисніть підозрілу карту на столі. Піймана карта повертається шахраю, без штрафних карт. Підкинуту не за правилами карту вже не викрити, коли відбивний побив її або карту, кинуту після неї. Неправильне відбиття вже не викрити, коли хтось підкинув нову карту. Перевід козирем: у перевідній грі козир того ж рангу, що на столі, можна показати всім і залишити в руці (на стіл нічого не додається), але кожен гравець може так використати кожну карту лише раз.</small>
  <small>Австралійський козир: старшинство карт навпаки. Найсильніша найменша карта (6, а в колоді з 52 карт двійка), а туз найслабший.</small>
+ <small>Прихований козир: під козирем лежить ще одна карта лицем донизу. Коли її витягнуть з колоди, її відкривають, її масть стає новим козирем, а старий козир перестає діяти.</small>
  <button onclick="start()">Грати з ботами</button>
  <button class="s" onclick="lobby()">Грати з друзями</button>`;
  $("ov").classList.remove("hide");
@@ -390,31 +409,15 @@ function lobby(){
  <div id="lerr"></div>
  <button onclick="joinRoom()">Увійти</button><button class="s" onclick="menu()">Назад</button>`;
 }
-const localRoom={async join(name){
- const id=Math.random().toString(36).slice(2,10);
- let peers=[],hs=[];
- const es=new EventSource(`/events?room=${name}&id=${id}`);
- const r={name,
-  presence(patch){return fetch("/presence",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({room:name,id,patch})}).then(()=>{}).catch(()=>{})},
-  peers:()=>peers,
-  onPeers(h){hs.push(h);return()=>{hs=hs.filter(x=>x!==h)}},
-  leave(){es.close();return Promise.resolve()}};
- es.onmessage=e=>{
-  peers=JSON.parse(e.data).map(p=>({peer:p.id,presence:p.presence||{},isMe:p.id===id,sameTab:p.id===id,kind:"viewer",guest:false,by:null}));
-  hs.forEach(h=>h({peers,joined:[],left:[],updated:[]}));
- };
- await new Promise(res=>{es.onopen=res;setTimeout(res,3000)});
- return r;
-}};
 async function joinRoom(){
  const nick=($("nick").value.trim()||"Гравець").slice(0,12),code=($("code").value.toLowerCase().replace(/[^a-z0-9]/g,"")||rc());
  const err=m=>{$("lerr").textContent=m};
  let room=null;
- room=localRoom;
+ try{room=await claude.use("room")}catch(e){}
  if(!room)return err("Кімнати недоступні в цьому вікні. Відкрийте гру за запрошенням (увійшовши в акаунт).");
  let r;
  try{r=await room.join("durak-"+code)}catch(e){return err("Не вдалося увійти в кімнату. Спробуйте ще раз.")}
- NET={room:r,code,nick,lsm:{},ll:null,dz:36,au:0,n:3,cl:false,host:false,on:false,sq:0,seen:{},pl:[],last:"",me:"",hs:[]};
+ NET={room:r,code,nick,lsm:{},ll:null,dz:36,au:0,hd:0,n:3,cl:false,host:false,on:false,sq:0,seen:{},pl:[],last:"",me:"",hs:[]};
  r.presence({nick,t:Date.now()});
  r.onPeers(onPeers);
  lobbyView();
@@ -425,7 +428,7 @@ function lobbyView(){
  $("box").innerHTML=`<h1>Кімната ${esc(NET.code)}</h1>`
   +hs.slice(0,4).map((p,i)=>`<div>${i+1}. ${esc(p.presence.nick)}${i===0?" · господар":""}${p.isMe?" (ви)":""}</div>`).join("")
   +(hs.length>4?"<small>Кімната заповнена: грають перші 4.</small>":"")
-  +(host?(hs.length>=2?`<div><b>Колода</b><br>${[36,52].map(d=>`<label style="display:inline-flex;gap:6px;margin-right:14px"><input type="radio" name="dz" value="${d}" ${(NET.dz||36)===d?"checked":""} onchange="NET.dz=+this.value">${d===52?"52 карти":"36 карт"}</label>`).join("")}</div>`+`<div><b>Режим</b><br>${[0,1].map(d=>`<label style="display:inline-flex;gap:6px;margin-right:14px"><input type="radio" name="au" value="${d}" ${(NET.au||0)===d?"checked":""} onchange="NET.au=+this.value">${d?"Австралійський козир":"Звичайний"}</label>`).join("")}</div>`+`<button onclick="startNet()">Почати гру</button>`:"<small>Потрібно щонайменше 2 гравці.</small>"):"<small>Чекаємо, поки господар почне гру…</small>")
+  +(host?(hs.length>=2?`<div><b>Колода</b><br>${[36,52].map(d=>`<label style="display:inline-flex;gap:6px;margin-right:14px"><input type="radio" name="dz" value="${d}" ${(NET.dz||36)===d?"checked":""} onchange="NET.dz=+this.value">${d===52?"52 карти":"36 карт"}</label>`).join("")}</div>`+`<div><b>Режим</b><br>${[0,1].map(d=>`<label style="display:inline-flex;gap:6px;margin-right:14px"><input type="radio" name="au" value="${d}" ${(NET.au||0)===d?"checked":""} onchange="NET.au=+this.value">${d?"Австралійський козир":"Звичайний"}</label>`).join("")}</div>`+`<label style="display:flex;gap:8px;align-items:center"><input type="checkbox" ${NET.hd?"checked":""} onchange="NET.hd=this.checked?1:0">Прихований козир</label>`+`<button onclick="startNet()">Почати гру</button>`:"<small>Потрібно щонайменше 2 гравці.</small>"):"<small>Чекаємо, поки господар почне гру…</small>")
   +`<button class="s" onclick="menu()">Вийти</button>`;
 }
 function onPeers(ch){
@@ -449,16 +452,16 @@ function startNet(){
  const hs=(NET.hs||[]).slice(0,4);
  if(hs.length<2||!hs[0].isMe)return;
  NET.pl=hs.map(p=>p.peer);NET.seen={};NET.on=true;NET.host=true;NET.last="";
- newGame(hs.length,hs.map((p,i)=>String(p.presence.nick).slice(0,12)||"Гравець "+(i+1)),NET.pl.map(p=>NET.lsm[p]||0),NET.pl.indexOf(NET.ll),NET.dz,NET.au);
+ newGame(hs.length,hs.map((p,i)=>String(p.presence.nick).slice(0,12)||"Гравець "+(i+1)),NET.pl.map(p=>NET.lsm[p]||0),NET.pl.indexOf(NET.ll),NET.dz,NET.au,NET.hd);
 }
-function rematch(au,dz){
- dz=dz===52?52:36;au=au?1:0;
- if(NET.host&&NET.room)newGame(G.n,G.nm.slice(0,G.n),NET.pl.map(p=>NET.lsm[p]||0),NET.pl.indexOf(NET.ll),dz,au);
- else if(!NET.cl){cfg.dz=dz;cfg.au=au;newGame(cfg.n,["Ви"],[cfg.sl||0],cfg.ll,dz,au)}
+function rematch(au,dz,hd){
+ dz=dz===52?52:36;au=au?1:0;hd=hd?1:0;
+ if(NET.host&&NET.room)newGame(G.n,G.nm.slice(0,G.n),NET.pl.map(p=>NET.lsm[p]||0),NET.pl.indexOf(NET.ll),dz,au,hd);
+ else if(!NET.cl){cfg.dz=dz;cfg.au=au;cfg.hd=hd;newGame(cfg.n,["Ви"],[cfg.sl||0],cfg.ll,dz,au,hd)}
 }
-function nextGame(au,dz){
+function nextGame(au,dz,hd){
  if(!G.over||G.starter!==0)return;
- if(sw)G.nextReq=[au,dz];else rematch(au,dz);
+ if(sw)G.nextReq=[au,dz,hd];else rematch(au,dz,hd);
 }
 
 /* ---------- гра ---------- */
@@ -466,14 +469,15 @@ function start(){
  cfg.n=+document.querySelector('input[name=n]:checked').value;
  cfg.dz=+document.querySelector('input[name=dz]:checked').value;
  cfg.au=+document.querySelector('input[name=au]:checked').value;
+ cfg.hd=$("hd").checked?1:0;
  NET={};
- newGame(cfg.n,["Ви"],[cfg.sl||0],cfg.ll,cfg.dz,cfg.au);
+ newGame(cfg.n,["Ви"],[cfg.sl||0],cfg.ll,cfg.dz,cfg.au,cfg.hd);
 }
-function newGame(n,hn,ls,first,dsz,au){
+function newGame(n,hn,ls,first,dsz,au,hd){
  dsz=dsz===52?52:36;
  const deck=[],RR=dsz===52?[2,3,4,5,6,7,8,9,10,11,12,13,14]:R;S.forEach((_,s)=>RR.forEach(r=>deck.push({s,r})));
  deck.sort(()=>Math.random()-.5);
- G={id:Math.random(),dsz,aus:!!au,starter:-1,n,deck,trump:deck[0],h:[],t:[],out:[],hu:[],nm:[],att:0,ph:"lead",cap:6,ord:[],ti:0,ps:0,mode:"?",first:true,hold:false,go:false,tk:0,bn:0,pile:0,pend:null,lives:[3,3,3,3],ls:Array.from({length:n},(_,i)=>(ls||[])[i]||0),loser:-1,lockSeat:-1,lockT:0,lastR:0,six:false,played:[],sq:0,ts:Array.from({length:n},()=>[]),cf:Array(n).fill(false),pm:Array(n).fill(""),msg:"",over:false,busy:false};
+ G={id:Math.random(),dsz,aus:!!au,starter:-1,n,deck,trump:hd?deck[1]:deck[0],hid:!!hd,hidden:hd?deck[0]:null,hrev:false,rvd:[],h:[],t:[],out:[],hu:[],nm:[],att:0,ph:"lead",cap:6,ord:[],ti:0,ps:0,mode:"?",first:true,hold:false,go:false,tk:0,bn:0,pile:0,pend:null,lives:[3,3,3,3],ls:Array.from({length:n},(_,i)=>(ls||[])[i]||0),loser:-1,lockSeat:-1,lockT:0,lastR:0,six:false,played:[],sq:0,ts:Array.from({length:n},()=>[]),cf:Array(n).fill(false),pm:Array(n).fill(""),msg:"",over:false,busy:false};
  for(let i=0;i<n;i++){G.h.push([]);G.out.push(false);G.hu.push(i<hn.length);G.nm.push(i<hn.length?hn[i]:"Бот "+i)}
  for(let i=0;i<n;i++)deal(i);
  let best=99;
@@ -496,29 +500,29 @@ function newBout(){G.played=[];G.bn++;G.ph="lead";G.cap=Math.min(lim(),G.h[dfn()
 const SP=[
  '<path d="M12 1C12 1 2 9.5 2 15.2c0 3.6 2.8 5.6 5.7 5.3 1.4-.2 2.6-.9 3.3-2C10.8 21 10 22.6 8.2 24h7.6c-1.8-1.4-2.6-3-2.8-5.5.7 1.1 1.9 1.8 3.3 2 2.9.3 5.7-1.7 5.7-5.3C22 9.5 12 1 12 1z"/>',
  '<path d="M12 22.5C5 17 1.5 12.5 1.5 8.3 1.5 4.9 4 2.5 7.1 2.5c2 0 3.9 1.1 4.9 3 1-1.9 2.9-3 4.9-3 3.1 0 5.6 2.4 5.6 5.8 0 4.2-3.5 8.7-10.5 14.2z"/>',
- '<path d="M12 1.5l9 10.5-9 10.5L3 12z"/>',
- '<circle cx="12" cy="7" r="5.2"/><circle cx="6" cy="15" r="5.2"/><circle cx="18" cy="15" r="5.2"/><path d="M12 13l-3.5 10.5h7z"/>'
+ '<path d="M12 .8l8 11.2-8 11.2-8-11.2z"/>',
+ '<circle cx="12" cy="6.3" r="5.7"/><circle cx="5.3" cy="14" r="5.7"/><circle cx="18.7" cy="14" r="5.7"/><circle cx="12" cy="12.4" r="3.4"/><path d="M12 12.5C12.2 17.5 10.6 20.8 7.4 23.4L16.6 23.4C13.4 20.8 11.8 17.5 12 12.5Z"/>'
 ];
 const suitG=(s,cx,cy,sz,col,rot)=>`<g fill="${col}" transform="translate(${cx-sz/2} ${cy-sz/2}) ${rot?`rotate(180 ${sz/2} ${sz/2}) `:""}scale(${sz/24})">${SP[s]}</g>`;
 const L6=[[35,36],[65,36],[35,72],[65,72],[35,108],[65,108]],L4=[[35,31],[65,31],[35,56],[65,56],[35,88],[65,88],[35,113],[65,113]];
 const PL={2:[[50,36],[50,108]],3:[[50,34],[50,72],[50,110]],4:[[35,38],[65,38],[35,106],[65,106]],5:[[35,38],[65,38],[50,72],[35,106],[65,106]],6:L6,7:[...L6,[50,54]],8:[...L6,[50,54],[50,90]],9:[...L4,[50,72]],10:[...L4,[50,43.5],[50,100.5]]};
+const suitH=(s,cx,cy,sz,col)=>`<g fill="${col}" stroke="#fff" stroke-width="${2.6*24/sz}" stroke-linejoin="round" paint-order="stroke" transform="translate(${cx-sz/2} ${cy-sz/2}) scale(${sz/24})">${SP[s]}</g>`;
+const GOLD="#f1b72a",CRIM="#b5322a",INK="#17140f",CYAN="#1ea7d6",ORNG="#f08a2b",SKIN="#f6d9bd";
+const faceBase=`<circle cx="33" cy="22" r="8" fill="${SKIN}" stroke="#2a1a10" stroke-width=".8"/><circle cx="29.8" cy="20.5" r=".9" fill="#222"/><circle cx="36.2" cy="20.5" r=".9" fill="#222"/>`;
+function halfFig(k){
+ if(k===13)return `<path d="M5 58L10 31Q33 24 56 31L61 58Z" fill="${INK}"/><path d="M12 58L15 32L22 31L20 58ZM54 58L51 32L44 31L46 58Z" fill="${CYAN}"/><path d="M33 33L41 46L33 58L25 46Z" fill="${CRIM}" stroke="${GOLD}" stroke-width="1.2"/><g fill="${GOLD}"><circle cx="17" cy="45" r="1.5"/><circle cx="49" cy="45" r="1.5"/><circle cx="12" cy="52" r="1.5"/><circle cx="54" cy="52" r="1.5"/><circle cx="19" cy="38" r="1.3"/><circle cx="47" cy="38" r="1.3"/></g><rect x="49" y="4" width="3.4" height="34" fill="#dfe3e8" stroke="#333" stroke-width=".8"/><rect x="45" y="37" width="11" height="2.8" fill="${GOLD}" stroke="#333" stroke-width=".6"/>${faceBase}<path d="M24.5 22Q33 40 41.5 22Q38 31 33 31Q28 31 24.5 22Z" fill="#e9e9e9" stroke="#444" stroke-width=".7"/><path d="M24 15L25 5l4.5 5L33 3l3.5 7L41 5l1 10z" fill="${GOLD}" stroke="#8a6a10" stroke-width=".8"/><rect x="24" y="13" width="18" height="3" fill="${CRIM}"/>`;
+ if(k===12)return `<path d="M5 58L10 32Q33 25 56 32L61 58Z" fill="${GOLD}"/><path d="M13 58L16 33L24 31L21 58Z" fill="${CYAN}"/><path d="M53 58L50 33L42 31L45 58Z" fill="${ORNG}"/><path d="M25 58L28 33L33 32L33 58Z" fill="${INK}"/><path d="M41 58L38 33L33 32L33 58Z" fill="${CRIM}"/><path d="M16 20C13 10 19 5 33 5s20 5 17 15C47 16 42 14 33 14s-14 2-17 6z" fill="#7a4b22"/><path d="M16 19q-4 14 1 19l3-2q-3-8-1-14zM50 19q4 14-1 19l-3-2q3-8 1-14z" fill="#7a4b22"/>${faceBase}<path d="M30.5 26q2.5 2 5 0" stroke="${CRIM}" stroke-width="1.2" fill="none"/><g fill="#fff" stroke="#777" stroke-width=".6"><circle cx="22" cy="31" r="2.2"/><circle cx="27" cy="33" r="2.2"/><circle cx="33" cy="34" r="2.2"/><circle cx="39" cy="33" r="2.2"/><circle cx="44" cy="31" r="2.2"/></g><path d="M20 13Q33-7 46 13Q33 5 20 13z" fill="${CYAN}"/><path d="M22 10Q33-3 44 10Q33 3 22 10z" fill="${ORNG}"/><path d="M25 7Q33 0 41 7Q33 3 25 7z" fill="${GOLD}"/><rect x="22" y="12" width="22" height="2.4" fill="${GOLD}"/><path d="M8 39L12 52" stroke="#2f7a2a" stroke-width="1.3"/><circle cx="8" cy="36" r="3.2" fill="#f6c431" stroke="#8a6a10" stroke-width=".6"/><circle cx="8" cy="36" r="1.2" fill="${CRIM}"/>`;
+ return `<path d="M5 58L10 33Q33 26 56 33L61 58Z" fill="${CRIM}"/><path d="M10 58L33 34L56 58" stroke="${INK}" stroke-width="5" fill="none"/><path d="M10 33L33 58L56 33" stroke="${GOLD}" stroke-width="2" fill="none"/><path d="M17 58L33 41L49 58" stroke="${GOLD}" stroke-width="1.2" fill="none"/><rect x="6" y="6" width="2.6" height="48" fill="#8a6a2a"/><path d="M3 8L11 3L11 13z" fill="#d8dde3" stroke="#555" stroke-width=".6"/>${faceBase}<path d="M24 22q-3-8 3-9l2 9zM42 22q3-8-3-9l-2 9z" fill="#f3c43c"/><path d="M30.5 26q2.5 1.6 5 0" stroke="${CRIM}" stroke-width="1.1" fill="none"/><path d="M23 15Q33 0 43 15z" fill="${INK}"/><rect x="23" y="14" width="20" height="3" fill="${GOLD}"/><path d="M40 8Q54 0 58 12Q48 9 40 8z" fill="${GOLD}" stroke="#8a6a10" stroke-width=".6"/>`;
+}
 function courtSvg(c,col){
- const k=c.r,red=col==="#c62828",tint=red?"#fbe9e5":"#e6e9f2",gold="#e3b02d",skin="#f6dcc0";
- const head=`<circle cx="24" cy="21" r="8.5" fill="${skin}" stroke="#3a2a1a" stroke-width=".8"/><circle cx="21" cy="20" r=".9" fill="#222"/><circle cx="27" cy="20" r=".9" fill="#222"/><path d="M21.5 24.5q2.5 1.5 5 0" stroke="#7a2a2a" stroke-width=".8" fill="none"/>`;
- const hairQ='<path d="M14.5 22C12 11 16 6 24 6s12 5 9.5 16C32 17 29 15 24 15s-8 2-9.5 7z" fill="#7a4b22"/><path d="M14.5 20q-3.5 14 1.5 19l3-2q-3-8-2-15zM33.5 20q3.5 14-1.5 19l-3-2q3-8 2-15z" fill="#7a4b22"/>';
- const crownK=`<path d="M15 14l2-9 5 6 2-8 2 8 5-6 2 9z" fill="${gold}" stroke="#8a6a10" stroke-width=".8"/>`;
- const tiara=`<path d="M17 13l3-6 4 4 4-4 3 6z" fill="${gold}" stroke="#8a6a10" stroke-width=".8"/><circle cx="24" cy="9" r="1.4" fill="${col}"/>`;
- const beard='<path d="M16.5 22q7.5 15 15 0-1 6-7.5 9-6.5-3-7.5-9z" fill="#8a5a2b"/>';
- const capJ=`<path d="M15 15q9-12 18 0z" fill="${col}"/><path d="M31 10q10-7 13 3q-8 0-13-3z" fill="${gold}"/><path d="M15.5 21q-1.5-5 2.5-7l-.5 8zM32.5 21q1.5-5-2.5-7l.5 8z" fill="#8a5a2b"/>`;
- const fig=k===12?hairQ+head+tiara:k===13?head+beard+crownK:head+capJ;
- const half=`<path d="M4 48L8 34Q24 28 40 34L44 48z" fill="${col}"/>${fig}<path d="M17 31l7 14 7-14" stroke="${gold}" stroke-width="2.2" fill="none"/>${suitG(c.s,24,42,8,"#fff3c4")}`;
- return `<rect x="26" y="22" width="48" height="100" rx="3" fill="${tint}" stroke="${col}" stroke-width="1.2"/><g transform="translate(26 24)">${half}</g><g transform="rotate(180 50 72)"><g transform="translate(26 24)">${half}</g></g><path d="M26 72h48" stroke="${col}" stroke-width=".8" opacity=".5"/>`;
+ const half=halfFig(c.r)+suitH(c.s,12,13,12,col);
+ return `<rect x="17" y="14" width="66" height="116" fill="#fff" stroke="#222" stroke-width=".9"/><g transform="translate(17 14)">${half}</g><g transform="rotate(180 50 72)"><g transform="translate(17 14)">${half}</g></g><path d="M17 72h66" stroke="#222" stroke-width=".5" opacity=".5"/>`;
 }
 function faceSvg(c){
- const col=c.s===1||c.s===2?"#c62828":"#1b1f2a",r=rl(c.r),two=String(r).length>1;
- const idx=`<text x="14" y="${two?25:27}" text-anchor="middle" font-family="Georgia,'Times New Roman','DejaVu Serif',serif" font-weight="700" font-size="${two?19:24}" fill="${col}">${r}</text>${suitG(c.s,14,39,14,col)}`;
- const body=c.r===14?suitG(c.s,50,72,50,col)+`<circle cx="50" cy="72" r="35" fill="none" stroke="${col}" stroke-width="1" opacity=".35"/>`:c.r>=11?courtSvg(c,col):PL[c.r].map(([x,y])=>suitG(c.s,x,y,c.r<=5?23:19,col,y>72)).join("");
- return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 144"><rect x=".75" y=".75" width="98.5" height="142.5" rx="9" fill="#fdfaf1" stroke="#2b2b2b" stroke-width="1.5"/>${idx}<g transform="rotate(180 50 72)">${idx}</g>${body}</svg>`;
+ const col=c.s===1||c.s===2?"#cc0000":"#111",r=rl(c.r),two=String(r).length>1;
+ const idx=`<text x="13" y="${two?25:26}" text-anchor="middle" font-family="'Times New Roman',Georgia,'DejaVu Serif',serif" font-weight="500" font-size="${two?18:22}" fill="${col}">${r}</text>${suitG(c.s,13,37,11,col)}`;
+ const body=c.r===14?suitG(c.s,50,72,46,col):c.r>=11?courtSvg(c,col):PL[c.r].map(([x,y])=>suitG(c.s,x,y,c.r<=5?23:19,col,y>72)).join("");
+ return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 144"><rect x=".6" y=".6" width="98.8" height="142.8" rx="9" fill="#fff" stroke="#a9d3e3" stroke-width="1.2"/>${idx}<g transform="rotate(180 50 72)">${idx}</g>${body}</svg>`;
 }
 const SV={};
 function card(c,cls="",attr=""){const k=c.s*20+c.r;return `<div class="c ${cls}" ${attr}>${SV[k]||(SV[k]=faceSvg(c))}</div>`}
@@ -549,19 +553,21 @@ function render(){
  if(G.over&&G.starter<0&&!NET.cl)G.starter=(G.loser>=0&&G.hu[G.loser])?G.loser:0;
  const t=turnOf(),mine=!G.over&&!G.busy&&t===0;
  $("table").dataset.n=G.n;
- $("mode").textContent=(G.mode==="?"?"Режим визначить перший хід":G.mode==="tr"?"Перевідний":"Підкидний")+" · "+(G.dsz===52?"52 карти":"36 карт")+(G.aus?" · австралійський козир":"");
+ $("mode").textContent=(G.mode==="?"?"Режим визначить перший хід":G.mode==="tr"?"Перевідний":"Підкидний")+" · "+(G.dsz===52?"52 карти":"36 карт")+(G.aus?" · австралійський козир":"")+(G.hid?" · прихований козир":"");
  const rb=`<button class="s" onclick="rst()">${rstArm?"Точно скинути?":"Скинути поразки"}</button>`;
  $("score").innerHTML=`<span>Поразки за сесію:</span>`+G.nm.map((n,i)=>G.hu[i]?`<span>${esc(n)}: <b>${G.ls[i]}</b></span>`:"").join("")+rb;
- $("opp").innerHTML=G.h.map((h,i)=>{if(!i)return"";const [c,r,pos]=((SEAT[G.n]||SEAT[4])[i])||[2,1,"top"];return `<div class="opp seat ${pos}${!G.over&&t===i?" act":""}${rolec(i)}" data-p="${i}" style="grid-column:${c};grid-row:${r}">${plate(i)}${(()=>{const r=h.filter(c=>(G.ts[i]||[]).includes(ci(c)));return (r.length?`<div class="rv">${r.map(c=>card(c,"mini up")).join("")}</div>`:"")+`<div class="fan">${Array(h.length-r.length).fill('<div class="c back mini"></div>').join("")}</div>`})()}</div>`}).join("");
+ $("opp").innerHTML=G.h.map((h,i)=>{if(!i)return"";const [c,r,pos]=((SEAT[G.n]||SEAT[4])[i])||[2,1,"top"];return `<div class="opp seat ${pos}${!G.over&&t===i?" act":""}${rolec(i)}" data-p="${i}" style="grid-column:${c};grid-row:${r}">${plate(i)}${(()=>{const r=h.filter(c=>(G.ts[i]||[]).includes(ci(c))||G.rvd.includes(ci(c)));return (r.length?`<div class="rv">${r.map(c=>card(c,"mini up")).join("")}</div>`:"")+`<div class="fan">${Array(h.length-r.length).fill('<div class="c back mini"></div>').join("")}</div>`})()}</div>`}).join("");
+ const hidPre=G.hid&&!G.hrev,tf=lastTS!==null&&lastTS!==G.trump.s&&G.deck.length<=lastDk;
+ lastTS=G.trump.s;lastDk=G.deck.length;
  $("deck").innerHTML=G.deck.length
-  ?`<div class="bigs" style="color:${G.trump.s===1||G.trump.s===2?"#ff8a80":"var(--txt)"}">${S[G.trump.s]}</div>`+card(G.trump,"t")+(G.deck.length>1?'<div class="c back"></div>':"")+`<div class="cnt" style="position:absolute;bottom:-18px;left:50%;transform:translateX(-50%);white-space:nowrap">${G.deck.length} у колоді</div>`
-  :`<div class="cnt" style="font-size:18px">Козир<br><span style="font-size:36px">${S[G.trump.s]}</span></div>`;
+  ?`<div class="bigs${tf?" flash":""}" style="color:${G.trump.s===1||G.trump.s===2?"#ff8a80":"var(--txt)"}">${suitIcon(G.trump.s,42,"currentColor")}</div>`+(hidPre?'<div class="c back hb"></div>':"")+(!hidPre||G.deck.length>=2?card(G.trump,"t"):"")+(G.deck.length>(hidPre?2:1)?'<div class="c back"></div>':"")+`<div class="cnt" style="position:absolute;bottom:${hidPre?-32:-18}px;left:50%;transform:translateX(-50%);white-space:nowrap;text-align:center;line-height:1.2">${G.deck.length} у колоді${hidPre?'<br><span style="font-size:10.5px;opacity:.85">козир може змінитись</span>':""}</div>`
+  :`<div class="cnt" style="font-size:18px">Козир<br><span style="display:block;margin-top:4px;color:${G.trump.s===1||G.trump.s===2?"#ff8a80":"var(--txt)"}">${suitIcon(G.trump.s,40,"currentColor")}</span></div>`;
  $("pile").innerHTML=`<div class="${G.pile?"c back":"e"}"></div><div class="cnt">Відбій${G.pile?" · "+G.pile:""}</div>`;
  const defMe=mine&&G.ph==="defend";
  $("tbl").innerHTML=G.t.map((p,i)=>`<div class="pair ${p.d?"":"u"}">${card(p.a,p.d||!defMe||!sel?"":"tg",`data-t="${i}"`)}${p.d?card(p.d,"d",`data-d="${i}"`):""}</div>`).join("");
  $("mytag").className="seat myseat"+(!G.over&&t===0?" act":"")+rolec(0);
  $("mytag").innerHTML=plate(0);
- $("me").innerHTML=G.h[0].map((c,i)=>card(c,(sel&&c.s===sel.s&&c.r===sel.r?"sel":"")+((G.ts[0]||[]).includes(ci(c))?" shown":""),`data-i="${i}"`)).join("");
+ $("me").innerHTML=G.h[0].map((c,i)=>card(c,(sel&&c.s===sel.s&&c.r===sel.r?"sel":"")+(((G.ts[0]||[]).includes(ci(c))||G.rvd.includes(ci(c)))?" shown":""),`data-i="${i}"`)).join("");
  $("msg").textContent=G.over?"":G.msg||"";
  $("who").textContent=whoLine();
  let b="";
@@ -583,10 +589,10 @@ function render(){
   if(NET.host){NET.pl.forEach((p,i)=>NET.lsm[p]=G.ls[i]);NET.ll=G.loser>=0?NET.pl[G.loser]:null}
   else if(!NET.cl){cfg.sl=G.ls[0];cfg.ll=G.loser}
   const sc=G.nm.map((n,i)=>G.hu[i]?`<div>${esc(n)}: поразок ${G.ls[i]}</div>`:"").join("")+rb;
-  if(!overSeen){overSeen=true;nextAu=G.aus?1:0;nextDz=G.dsz||36}
+  if(!overSeen){overSeen=true;nextAu=G.aus?1:0;nextDz=G.dsz||36;nextHd=G.hid?1:0}
   const rad=(name,vals,cur,fn)=>vals.map(([v,t])=>`<label style="display:inline-flex;gap:6px;margin-right:12px"><input type="radio" name="${name}" value="${v}" ${cur===v?"checked":""} onchange="${fn}=+this.value">${t}</label>`).join("");
   const pick=G.starter===0
-   ?`<small>Ваша черга тасувати карти: оберіть режим і роздайте.</small><div><b>Режим</b><br>${rad("pau",[[0,"Звичайний"],[1,"Австралійський козир"]],nextAu,"nextAu")}</div><div><b>Колода</b><br>${rad("pdz",[[36,"36 карт"],[52,"52 карти"]],nextDz,"nextDz")}</div><button onclick="I({k:'next',au:nextAu,dz:nextDz})">Роздати карти</button>`
+   ?`<small>Ваша черга тасувати карти: оберіть режим і роздайте.</small><div><b>Режим</b><br>${rad("pau",[[0,"Звичайний"],[1,"Австралійський козир"]],nextAu,"nextAu")}</div><div><b>Колода</b><br>${rad("pdz",[[36,"36 карт"],[52,"52 карти"]],nextDz,"nextDz")}</div><label style="display:flex;gap:8px;align-items:center"><input type="checkbox" ${nextHd?"checked":""} onchange="nextHd=this.checked?1:0">Прихований козир</label><button onclick="I({k:'next',au:nextAu,dz:nextDz,hd:nextHd})">Роздати карти</button>`
    :`<small>${esc(nm(G.starter)||"")} тасує карти й обирає режим…</small>`;
   $("box").innerHTML=`<h1>${esc(G.msg)}</h1>${sc}${pick}<button class="s" onclick="menu()">Вийти</button>`;
   $("ov").classList.remove("hide");
